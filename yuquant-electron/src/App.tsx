@@ -31,7 +31,7 @@ import IndustryMap from './IndustryMap'
 import PositionPage from './PositionPage'
 import calendarApi, { oneClickUpdateApi } from './api/calendarApi'
 import { dataRecoveryApi } from './api/dataRecoveryApi'
-import { TaskCenterProvider } from './contexts/TaskCenter'
+import { TaskCenterProvider, useTaskCenter } from './contexts/TaskCenter'
 import StatusSlogan from './components/StatusSlogan'
 import TaskIndicator from './components/TaskIndicator'
 import QuoteTicker from './components/QuoteTicker'
@@ -229,7 +229,13 @@ const MainLayout: React.FC = () => {
     return () => { alive = false }
   }, [])
 
+  // 一键更新任务注册到全局任务中心 → 顶栏 TaskIndicator（Popover）展示进度，切页/刷新后由 task:getRunning 接管
+  const { activeTasks, startTask } = useTaskCenter()
+  const oneClickRunning = activeTasks.some((t: any) => t.kind === 'one-click-update')
+  const syncBusy = syncRunning || oneClickRunning
+
   const handleSync = async () => {
+    if (syncBusy) return
     setSyncRunning(true)
     try {
       if (!api) throw new Error('Electron API 未就绪')
@@ -238,6 +244,7 @@ const MainLayout: React.FC = () => {
         message.warning(res?.message || '无法启动更新')
         return
       }
+      startTask(res.task_id, { title: '一键更新', kind: 'one-click-update', message: '正在准备...' })
       message.success('已启动，任务进行中')
     } catch (e: any) {
       message.error(`一键更新失败: ${e.message}`)
@@ -253,7 +260,7 @@ const MainLayout: React.FC = () => {
     <div className={`min-h-screen bg-gray-50${showSidebar ? ' with-sidebar' : ''}`}>
       {/* 所有页面共用同一顶栏（含数据恢复页与设置页） */}
       <TopNav healthy={healthy} dataGap={dataGap} />
-      {showSidebar && <AppSidebar onSyncClick={handleSync} syncRunning={syncRunning} />}
+      {showSidebar && <AppSidebar onSyncClick={handleSync} syncRunning={syncBusy} />}
       <div className={showSidebar ? 'pl-[72px]' : ''}>
       <main className="max-w-7xl mx-auto px-2 sm:px-3 md:px-4 pb-12 md:pb-14 pt-14 sm:pt-16 md:pt-20">
         {/* 数据缺口锁定：设置页提示 + 其它页强制跳转恢复页（照搬上游 App.jsx :253-262） */}

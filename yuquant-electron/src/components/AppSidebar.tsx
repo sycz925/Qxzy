@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import {
   HomeOutlined, StockOutlined, AppstoreOutlined, FundOutlined, StarOutlined,
   WalletOutlined, TrophyOutlined, CalendarOutlined, ApartmentOutlined,
-  SearchOutlined, SyncOutlined,
+  SearchOutlined,
 } from '@ant-design/icons'
 
 interface SidebarItem {
@@ -76,7 +76,7 @@ function SidebarLink({ item, active }: { item: SidebarItem; active: boolean }) {
 
 /**
  * 左侧主导航：固定 72px 的白底竖栏（图标 + 文字），位于蓝渐变顶栏下方。
- * 当前页：淡蓝底 + 蓝色文字 + 左侧 3px 指示条。底部：「一键更新」是实心蓝色操作按钮，与上方的导航入口区分开；其下是「搜索」入口。
+ * 当前页：淡蓝底 + 蓝色文字 + 左侧 3px 指示条。底部：上为「搜索」入口，最底为「一键更新」实心蓝色操作按钮（无图标，与导航入口区分）。
  */
 export default function AppSidebar({ onSyncClick, syncRunning }: AppSidebarProps) {
   const { pathname } = useLocation()
@@ -95,27 +95,24 @@ export default function AppSidebar({ onSyncClick, syncRunning }: AppSidebarProps
         ))}
       </nav>
       <div className="flex flex-col gap-0.5 border-t border-gray-100 px-1.5 py-1.5">
-        {/* 一键更新：是操作按钮而非导航入口 → 实心蓝底白字 + shadow（导航项为白底灰字）；运行中禁用并旋转图标 */}
+        {FOOTER_ITEMS.map(item => (
+          <SidebarLink key={item.to} item={item} active={isActive(item, pathname)} />
+        ))}
+        {/* 一键更新放在侧栏最底部：是操作按钮而非导航入口 → 实心蓝底白字（导航项为白底灰字），无图标；运行中禁用 */}
         <button
           type="button"
           onClick={onSyncClick}
           disabled={syncRunning}
           title="同步数据 → 计算RPS/PE → 同步基础数据"
           aria-label={syncRunning ? '更新中' : '一键更新'}
-          className={`flex w-full flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-semibold leading-none shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-1 ${
+          className={`mt-1 w-full whitespace-nowrap rounded-lg px-0.5 py-2 text-[11px] font-semibold leading-none shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-1 ${
             syncRunning
               ? 'cursor-not-allowed bg-blue-400 text-white'
               : 'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800'
           }`}
         >
-          <span className="text-[18px] leading-none">
-            <SyncOutlined spin={syncRunning} />
-          </span>
-          <span className="whitespace-nowrap">{syncRunning ? '更新中' : '一键更新'}</span>
+          {syncRunning ? '更新中' : '一键更新'}
         </button>
-        {FOOTER_ITEMS.map(item => (
-          <SidebarLink key={item.to} item={item} active={isActive(item, pathname)} />
-        ))}
       </div>
     </aside>
   )
