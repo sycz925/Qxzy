@@ -194,6 +194,9 @@ cmd_package() {
   export DISABLE_MULTIPART_DOWNLOADING=1
   export ELECTRON_MIRROR="${ELECTRON_MIRROR:-https://npmmirror.com/mirrors/electron/}"
   echo "--- Electron 下载：单连接 + ${ELECTRON_MIRROR} ---"
+  # 清空上一轮打包产物（尤其 mac/ 与 mac-arm64/ 中间目录），
+  # 否则 electron-builder 的增量打包可能把旧产物再次纳入 asar 导致体积暴涨。
+  rm -rf dist-electron
   echo "--- 1/2 构建 Python 后端（PyInstaller onedir）---"
   local PYI_PY="$PYTHON_VENV"
   if [ ! -x "$PYI_PY" ]; then

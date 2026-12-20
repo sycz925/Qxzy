@@ -24,7 +24,11 @@ module.exports = {
   files: [
     'dist/**/*',
     'electron/**/*',
-    'dist-electron/**/*',
+    // 主进程入口与 preload 必须进 asar；但输出目录里的打包中间产物
+    // （mac/、mac-arm64/ 及各 dmg/zip/blockmap）绝不能被再次打进 asar，
+    // 否则每轮打包都会把上一轮产物递归纳入，体积暴涨。
+    'dist-electron/main.cjs',
+    'dist-electron/preload.cjs',
     'resources/**/*',
     // 运行时 Python：PyInstaller onedir 产物已由下方 extraResources 放到 asar 之外；
     // 源码与 .venv / __pycache__ / 构建中间产物不进 asar（避免把开发环境 venv 打包进去）
