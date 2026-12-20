@@ -530,7 +530,10 @@ function setupApplicationMenu(): void {
     applicationVersion: app.getVersion(),
     version: app.getVersion(),
     credits: brand.credits,
-    copyright: brand.copyright
+    copyright: brand.copyright,
+    // macOS 的关于面板图标取自 app bundle，开发运行时仍是 Electron 原子图标；
+    // 正式打包写入 build.icon 后即显示项目图标。iconPath 仅对 Windows / Linux 生效。
+    iconPath: join(__dirname, '..', 'resources', 'icon.png')
   })
 
   const template: Electron.MenuItemConstructorOptions[] = [
@@ -612,7 +615,6 @@ function setupApplicationMenu(): void {
     }
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
-
 }
 
 // ============ 应用生命周期 ============
