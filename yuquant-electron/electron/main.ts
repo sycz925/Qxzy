@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, shell, screen } from 'electron'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
 import { existsSync, mkdirSync, writeFileSync } from 'fs'
@@ -76,6 +76,14 @@ function getAppIconPath(): string {
   return app.isPackaged
     ? join(process.resourcesPath, 'icon.png')
     : join(__dirname, '..', 'resources', 'icon.png')
+}
+
+// macOS：Dock 图标不等 ready，进程一启动就换上，避免首屏前约 1 秒仍显示 Electron 默认图标。
+// 打包版由 app bundle 里的 icon.icns 决定；这里是开发运行（electron .）时的补充。
+try {
+  app.dock?.setIcon(getAppIconPath())
+} catch {
+  // ready 前不可用（不同 Electron 版本）则交给 whenReady 里的兜底调用
 }
 
 // ============ Python 子进程管理 ============
@@ -397,11 +405,17 @@ function setupIpcHandlers() {
 
 // ============ 窗口创建 ============
 function createWindow() {
+  // 默认窗口不能超过当前屏幕可用工作区，并留出可拖动余量：
+  // 窗口一旦比工作区还高，macOS 会把它钉在屏幕顶部，按住顶栏往下拖也会被弹回。
+  const { width: workWidth, height: workHeight } = screen.getPrimaryDisplay().workAreaSize
+  const width = Math.min(1400, workWidth - 48)
+  const height = Math.min(900, workHeight - 64)
   mainWindow = new BrowserWindow({
-    width: 1400,
-    height: 900,
-    minWidth: 1200,
-    minHeight: 800,
+    width,
+    height,
+    minWidth: Math.min(1200, width),
+    minHeight: Math.min(720, height),
+    center: true,
     icon: getAppIconPath(),
     webPreferences: {
       preload: join(__dirname, 'preload.cjs'),
