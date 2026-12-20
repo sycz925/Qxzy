@@ -244,9 +244,10 @@ const MainLayout: React.FC = () => {
     } finally { setSyncRunning(false) }
   }
 
-  // 左侧导航：复盘详情页不保留侧栏（内容更宽）；从数据恢复页进入设置页时也不显示侧栏
+  // 左侧导航：复盘详情页不保留侧栏（内容更宽）；数据恢复中心为缺数据时才进入的全屏页；从恢复页进入设置页时也不显示侧栏
   const onReviewDetail = routeLocation.pathname.startsWith('/review/')
-  const showSidebar = !onReviewDetail && !recoverySettings
+  const onRecoveryPage = routeLocation.pathname === '/data-recovery'
+  const showSidebar = !onReviewDetail && !recoverySettings && !onRecoveryPage
 
   return (
     <div className={`min-h-screen bg-gray-50${showSidebar ? ' with-sidebar' : ''}`}>
