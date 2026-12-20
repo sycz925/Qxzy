@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { getAppScrollEl } from '../utils/appScroll'
 
 export const PAGE_SIZE_OPTIONS = [20, 50, 100, 200]
 
@@ -90,7 +91,9 @@ export function useScrollRestore(key: string, ready = true) {
     } catch {
       saved = 0
     }
-    if (!saved || !Number.isFinite(saved)) {
+    // 滚动发生在主内容区容器（#app-main-scroll）内，window 本身不再滚动
+    const scroller = getAppScrollEl()
+    if (!saved || !Number.isFinite(saved) || !scroller) {
       setRestoring(false)
       return undefined
     }
@@ -98,10 +101,9 @@ export function useScrollRestore(key: string, ready = true) {
     let cancelled = false
     const tick = () => {
       if (cancelled) return
-      const doc = document.documentElement
-      const enough = doc.scrollHeight >= saved + window.innerHeight - 4
+      const enough = scroller.scrollHeight >= saved + scroller.clientHeight - 4
       if (enough || frames > 90) {
-        window.scrollTo(0, saved)
+        scroller.scrollTo(0, saved)
         setRestoring(false)
         return
       }
@@ -114,19 +116,21 @@ export function useScrollRestore(key: string, ready = true) {
 
   useEffect(() => {
     if (restoring) return undefined
+    const scroller = getAppScrollEl()
+    if (!scroller) return undefined
     let raf = 0
-    let lastY = window.scrollY
+    let lastY = scroller.scrollTop
     const write = (y: number) => {
       try { sessionStorage.setItem(SCROLL_PREFIX + key, String(y)) } catch { /* 忽略 */ }
     }
     const onScroll = () => {
-      lastY = window.scrollY
+      lastY = scroller.scrollTop
       if (raf) return
       raf = requestAnimationFrame(() => { raf = 0; write(lastY) })
     }
-    window.addEventListener('scroll', onScroll, { passive: true })
+    scroller.addEventListener('scroll', onScroll, { passive: true })
     return () => {
-      window.removeEventListener('scroll', onScroll)
+      scroller.removeEventListener('scroll', onScroll)
       if (raf) cancelAnimationFrame(raf)
       write(lastY)
     }

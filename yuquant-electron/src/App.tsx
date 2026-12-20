@@ -59,7 +59,7 @@ const TopNav: React.FC<{
   const forwardTip = IS_MAC ? '前进（⌘]）' : '前进（Alt+→）'
 
   return (
-    <header className="app-titlebar fixed inset-x-0 top-0 z-50 bg-gradient-to-r from-blue-600 to-blue-800 text-white shadow-lg">
+    <header className="app-titlebar relative z-50 shrink-0 bg-gradient-to-r from-blue-600 to-blue-800 text-white shadow-lg">
       {/* macOS 窗口是 hiddenInset：左上角红绿灯悬在内容上，必须留出安全区，不然窄窗口时会压住 Logo */}
       <div className={`w-full ${IS_MAC ? 'pl-[84px] pr-3 md:pr-4' : 'px-3 md:px-4'}`}>
         <div className="flex h-12 items-center justify-between gap-2 sm:h-14 md:h-16">
@@ -257,12 +257,15 @@ const MainLayout: React.FC = () => {
   const showSidebar = !onReviewDetail && !recoverySettings && !onRecoveryPage
 
   return (
-    <div className={`min-h-screen bg-gray-50${showSidebar ? ' with-sidebar' : ''}`}>
-      {/* 所有页面共用同一顶栏（含数据恢复页与设置页） */}
+    <div className="flex h-screen flex-col overflow-hidden bg-gray-50">
+      {/* 所有页面共用同一顶栏（含数据恢复页与设置页）：顶栏在滚动容器之外，始终固定 */}
       <TopNav healthy={healthy} dataGap={dataGap} />
-      {showSidebar && <AppSidebar onSyncClick={handleSync} syncRunning={syncBusy} />}
-      <div className={showSidebar ? 'pl-[72px]' : ''}>
-      <main className="max-w-7xl mx-auto px-2 sm:px-3 md:px-4 pb-12 md:pb-14 pt-14 sm:pt-16 md:pt-20">
+      <div className="flex min-h-0 flex-1">
+        {showSidebar && <AppSidebar onSyncClick={handleSync} syncRunning={syncBusy} />}
+        <div className="flex min-w-0 flex-1 flex-col">
+        {/* 唯一纵向滚动容器：滚动条只出现在顶栏与底部语录条之间的中间内容区 */}
+        <main id="app-main-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="max-w-7xl mx-auto px-2 sm:px-3 md:px-4 pb-12 md:pb-14 pt-4">
         {/* 数据缺口锁定：设置页提示 + 其它页强制跳转恢复页（照搬上游 App.jsx :253-262） */}
         {dataLocked && routeLocation.pathname === '/settings' && (
           <AntdAlert
@@ -307,11 +310,13 @@ const MainLayout: React.FC = () => {
         </Routes>
         )}
         </ErrorBoundary>
+        </div>
       </main>
-      </div>
 
-      {/* 页脚语录跑马灯（无语录时自动隐藏） */}
+      {/* 页脚语录跑马灯（无语录时自动隐藏）：固定在底部，不随内容滚动 */}
       <QuoteTicker />
+        </div>
+      </div>
     </div>
   )
 }

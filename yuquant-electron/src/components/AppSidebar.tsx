@@ -84,7 +84,7 @@ export default function AppSidebar({ onSyncClick, syncRunning }: AppSidebarProps
   return (
     <aside
       aria-label="侧边导航"
-      className="fixed bottom-0 left-0 top-12 z-40 flex w-[72px] flex-col border-r border-gray-200 bg-white sm:top-14 md:top-16"
+      className="flex w-[72px] shrink-0 flex-col border-r border-gray-200 bg-white"
     >
       <nav
         aria-label="主导航"

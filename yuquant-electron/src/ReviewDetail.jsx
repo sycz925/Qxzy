@@ -194,7 +194,7 @@ function ReviewDetail({ latestTradeDate }) {
   return (
     <div className="space-y-3 sm:space-y-4">
       {/* 顶部日期切换条 */}
-      <div data-section="日期切换" className="bg-white rounded-xl shadow-sm p-2 sm:p-4 sticky top-12 sm:top-16 md:top-20 z-40">
+      <div data-section="日期切换" className="bg-white rounded-xl shadow-sm p-2 sm:p-4 sticky top-0 z-40">
         <div className="flex items-center justify-between">
           <BackButton fallback="/" />
 

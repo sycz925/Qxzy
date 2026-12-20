@@ -98,7 +98,7 @@ export default function QuoteTicker() {
 
   return (
     <footer
-      className="quote-rotator fixed bottom-0 left-0 right-0 z-40 border-t border-amber-500/20 bg-gray-900/95 text-[#c4c7c5] backdrop-blur-sm"
+      className="quote-rotator z-40 shrink-0 border-t border-amber-500/20 bg-gray-900/95 text-[#c4c7c5] backdrop-blur-sm"
       aria-label="交易语录"
     >
       <div

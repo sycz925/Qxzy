@@ -6,6 +6,7 @@ import { industryMapApi, watchlistApi } from './api'
 import { useTaskCenter } from './contexts/TaskCenter'
 import Stage2Cell from './Stage2Cell'
 import { SCORE_THRESHOLD, filterChainByScore, countStocks, maxHeadingScore } from './components/industryMap/scoreFilter'
+import { getAppScrollEl } from './utils/appScroll'
 
 const { Text, Paragraph, Title } = Typography
 
@@ -537,7 +538,7 @@ function IndustryMap() {
 
     const savedY = readScroll(kw)
     if (savedY > 0) {
-      const timer = setTimeout(() => window.scrollTo(0, savedY), 80)
+      const timer = setTimeout(() => getAppScrollEl()?.scrollTo(0, savedY), 80)
       return () => clearTimeout(timer)
     }
   }, [])
@@ -545,18 +546,20 @@ function IndustryMap() {
   useEffect(() => {
     const kw = (searchParams.get('keyword') || '').trim()
     if (!kw) return
+    const scroller = getAppScrollEl()
+    if (!scroller) return
 
     let raf = 0
     const onScroll = () => {
       cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => writeScroll(kw, window.scrollY))
+      raf = requestAnimationFrame(() => writeScroll(kw, scroller.scrollTop))
     }
-    window.addEventListener('scroll', onScroll, { passive: true })
+    scroller.addEventListener('scroll', onScroll, { passive: true })
     return () => {
-      window.removeEventListener('scroll', onScroll)
+      scroller.removeEventListener('scroll', onScroll)
       cancelAnimationFrame(raf)
       // 离开时兜底保存；若滚动已被浏览器重置为 0，保留滚动过程中记录的值
-      if (window.scrollY > 0) writeScroll(kw, window.scrollY)
+      if (scroller.scrollTop > 0) writeScroll(kw, scroller.scrollTop)
     }
   }, [searchParams])
 
@@ -841,7 +844,7 @@ function IndustryMap() {
                 type="text"
                 size="small"
                 icon={<ArrowUpOutlined />}
-                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                onClick={() => getAppScrollEl()?.scrollTo({ top: 0, behavior: 'smooth' })}
               >
                 回到顶部
               </Button>

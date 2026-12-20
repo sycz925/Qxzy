@@ -116,11 +116,6 @@ code {
   -webkit-app-region: no-drag;
 }
 
-/* 左侧栏（72px）显示时，底部语录条让出侧栏宽度，避免被侧栏压住 */
-.with-sidebar .quote-rotator {
-  left: 72px;
-}
-
 /* 隐藏滚动条（左侧主导航纵向溢出、窄窗口横向滚动），避免压到图标文字 */
 .no-scrollbar {
   scrollbar-width: none;
