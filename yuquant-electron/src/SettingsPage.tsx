@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Card, Button, Space, Typography, Switch, message, Table, Input, InputNumber, Select,
   Modal, Tag, Popconfirm, Empty, Spin, Alert,
@@ -9,6 +10,7 @@ import {
   SwapOutlined, MedicineBoxOutlined, UploadOutlined, PlusOutlined,
   EditOutlined, DeleteOutlined, CheckOutlined, CloseOutlined,
   SearchOutlined, ReloadOutlined, ThunderboltOutlined,
+  CloudSyncOutlined,
 } from '@ant-design/icons'
 import { usePython } from './hooks/useElectronAPI'
 import { useTaskCenter } from './contexts/TaskCenter'
@@ -45,6 +47,7 @@ function EntityCard({ icon, iconBg, title, description, onManage }: {
 
 const SettingsPage: React.FC = () => {
   const { call } = usePython()
+  const navigate = useNavigate()
   const [manage, setManage] = useState<ManageState>({ open: false, category: '', title: '' })
   const [tdxOpen, setTdxOpen] = useState(false)
   const [deepseek, setDeepseek] = useState(true)
@@ -211,6 +214,15 @@ const SettingsPage: React.FC = () => {
         <SectionTitle icon={<ToolOutlined />}>数据维护</SectionTitle>
         <Card className="rounded-2xl shadow-sm border-gray-100">
           <div className="space-y-5">
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div>
+                <Text className="text-sm font-medium">数据恢复</Text>
+                <Text type="secondary" className="text-xs block">查看数据完整性，补全缺失交易日数据</Text>
+              </div>
+              <Button icon={<CloudSyncOutlined />} onClick={() => navigate('/data-recovery')}>
+                进入数据恢复
+              </Button>
+            </div>
             <div className="flex items-center justify-between gap-4 flex-wrap">
               <div>
                 <Text className="text-sm font-medium">数据对比</Text>
