@@ -43,12 +43,12 @@ const STEP_STATUS = {
 }
 
 // 三态主题：类名写成完整字面量，保证 Tailwind JIT 能扫描到。
-// 对比度（ui-ux-pro-max P0，WCAG AA 4.5:1）：
-// - Hero 使用深色渐变（rose-700/amber-700/emerald-700 起步），纯白文字对比度 >= 4.5:1
-// - 状态徽章用白色实底 + 深色字，避免半透明白底上白字对比度不足
+// 横幅沿用主壳顶栏的蓝渐变（from-blue-600 to-blue-800），灰底白卡片 + 蓝色主操作；
+// 三态只在状态徽章/指标图标上表达颜色（rose=锁定、amber=缺口、blue=完整），不更换整幅横幅底色。
+// 对比度：蓝底纯白文字 >= 4.5:1；状态徽章用白色实底 + 深色字，避免半透明白底上白字对比度不足。
 const STATUS_THEME = {
   locked: {
-    hero: 'bg-gradient-to-br from-rose-700 via-red-700 to-orange-700',
+    hero: 'bg-gradient-to-r from-blue-600 to-blue-800',
     badge: 'bg-white text-rose-700',
     bubble: 'bg-white/15',
     tone: 'text-rose-600',
@@ -58,7 +58,7 @@ const STATUS_THEME = {
     action: '立即恢复',
   },
   warning: {
-    hero: 'bg-gradient-to-br from-amber-700 via-orange-700 to-amber-800',
+    hero: 'bg-gradient-to-r from-blue-600 to-blue-800',
     badge: 'bg-white text-amber-700',
     bubble: 'bg-white/15',
     tone: 'text-amber-600',
@@ -68,10 +68,10 @@ const STATUS_THEME = {
     action: '补全数据',
   },
   healthy: {
-    hero: 'bg-gradient-to-br from-emerald-700 via-teal-700 to-green-800',
-    badge: 'bg-white text-emerald-700',
+    hero: 'bg-gradient-to-r from-blue-600 to-blue-800',
+    badge: 'bg-white text-blue-700',
     bubble: 'bg-white/15',
-    tone: 'text-emerald-600',
+    tone: 'text-blue-600',
     icon: CheckCircleOutlined,
     label: '数据完整',
     hint: '所有市场数据均已覆盖至最新交易日',
@@ -190,8 +190,8 @@ function DataRecoveryPage({ status, onRefresh }) {
   const percent = steps.length > 0 ? Math.round((finishedSteps / steps.length) * 100) : 0
 
   const metrics = [
-    { icon: DatabaseOutlined, label: '最后完整交易日', value: formatDate(gap.latest_complete_date), tone: 'text-slate-700' },
-    { icon: CalendarOutlined, label: '预期最新交易日', value: formatDate(gap.expected_latest_date), tone: 'text-slate-700' },
+    { icon: DatabaseOutlined, label: '最后完整交易日', value: formatDate(gap.latest_complete_date), tone: 'text-gray-700' },
+    { icon: CalendarOutlined, label: '预期最新交易日', value: formatDate(gap.expected_latest_date), tone: 'text-gray-700' },
     { icon: ClockCircleOutlined, label: '缺失交易日', value: `${missingCount} 天`, tone: theme.tone },
     { icon: StatusIcon, label: '系统状态', value: theme.label, tone: theme.tone },
   ]
@@ -202,7 +202,7 @@ function DataRecoveryPage({ status, onRefresh }) {
     : missingDates.map((d) => ({ date: d, m: null }))
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-gray-50">
       {/* ===== 顶部状态横幅 ===== */}
       <div className={`relative overflow-hidden ${theme.hero} text-white`}>
         <div className="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10" aria-hidden="true" />
@@ -258,13 +258,13 @@ function DataRecoveryPage({ status, onRefresh }) {
           {metrics.map((m) => {
             const Icon = m.icon
             return (
-              <Card key={m.label} size="small" className="!rounded-xl shadow-sm border-slate-100 transition-shadow hover:shadow-md duration-200">
+              <Card key={m.label} size="small" className="!rounded-xl shadow-sm border-gray-200 transition-shadow hover:shadow-md duration-200">
                 <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-lg bg-slate-50 flex items-center justify-center" aria-hidden="true">
+                  <div className="h-9 w-9 rounded-lg bg-gray-50 flex items-center justify-center" aria-hidden="true">
                     <Icon className={`text-lg ${m.tone}`} />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs text-slate-500 truncate">{m.label}</div>
+                    <div className="text-xs text-gray-500 truncate">{m.label}</div>
                     <div className={`font-semibold tabular-nums ${m.tone} truncate`}>{m.value}</div>
                   </div>
                 </div>
@@ -275,7 +275,7 @@ function DataRecoveryPage({ status, onRefresh }) {
 
         {/* ===== 缺失明细 ===== */}
         {missingCount > 0 && (
-          <Card className="!rounded-xl shadow-sm border-slate-100" title={
+          <Card className="!rounded-xl shadow-sm border-gray-200" title={
             <div className="flex items-center gap-2">
               <ClockCircleOutlined className={theme.tone} aria-hidden="true" />
               <span>缺失交易日明细</span>
@@ -303,7 +303,7 @@ function DataRecoveryPage({ status, onRefresh }) {
                 const cells = makeCells(meta)
                 const okCount = cells.filter((c) => c.m?.ok).length
                 return (
-                  <div key={meta.key} className="flex items-center gap-3 rounded-lg bg-slate-50 px-3 py-2">
+                  <div key={meta.key} className="flex items-center gap-3 rounded-lg bg-gray-50 px-3 py-2">
                     <div className={`flex items-center gap-1.5 w-16 shrink-0 text-sm font-medium ${meta.tone}`}>
                       <Icon aria-hidden="true" /> {meta.label}
                     </div>
@@ -325,7 +325,7 @@ function DataRecoveryPage({ status, onRefresh }) {
                         )
                       })}
                     </div>
-                    <div className="w-12 text-right text-xs text-slate-500 shrink-0 tabular-nums">{okCount}/{cells.length}</div>
+                    <div className="w-12 text-right text-xs text-gray-500 shrink-0 tabular-nums">{okCount}/{cells.length}</div>
                   </div>
                 )
               })}
@@ -335,15 +335,15 @@ function DataRecoveryPage({ status, onRefresh }) {
 
         {/* ===== 操作 ===== */}
         {missingCount > 0 && (
-          <Card className="!rounded-xl shadow-sm border-slate-100">
+          <Card className="!rounded-xl shadow-sm border-gray-200">
             <div className="flex items-center justify-between gap-4 flex-wrap">
               <div className="flex items-center gap-3">
-                <div className={`h-10 w-10 rounded-lg bg-slate-50 ${theme.tone} flex items-center justify-center`} aria-hidden="true">
+                <div className={`h-10 w-10 rounded-lg bg-gray-50 ${theme.tone} flex items-center justify-center`} aria-hidden="true">
                   <ThunderboltOutlined className="text-xl" />
                 </div>
                 <div>
-                  <div className="font-semibold text-slate-800">完整更新缺失数据</div>
-                  <div className="text-xs text-slate-500 mt-0.5">复用一键更新链路，补全指数 / 个股 / 板块 / ETF 缺失交易日</div>
+                  <div className="font-semibold text-gray-800">完整更新缺失数据</div>
+                  <div className="text-xs text-gray-500 mt-0.5">复用一键更新链路，补全指数 / 个股 / 板块 / ETF 缺失交易日</div>
                 </div>
               </div>
               <Button
@@ -361,7 +361,7 @@ function DataRecoveryPage({ status, onRefresh }) {
             </div>
 
             {task && (
-              <div className="mt-5 pt-5 border-t border-slate-100">
+              <div className="mt-5 pt-5 border-t border-gray-100">
                 <div className="flex items-center justify-between mb-2">
                   <Text strong>{task.name || '数据恢复'} · {task.status === 'completed' ? '已完成' : task.status === 'failed' ? '失败' : '进行中'}</Text>
                   <Text type="secondary" className="tabular-nums">{percent}%</Text>
@@ -393,7 +393,7 @@ function DataRecoveryPage({ status, onRefresh }) {
         )}
 
         {/* ===== 底部说明 ===== */}
-        <div className="flex items-center justify-center gap-1.5 text-xs text-slate-500 py-2">
+        <div className="flex items-center justify-center gap-1.5 text-xs text-gray-500 py-2">
           <InfoCircleOutlined aria-hidden="true" />
           系统其它功能缺失 {maxAllowed} 个及以上交易日完整数据时会自动锁定，补全后自动恢复
         </div>

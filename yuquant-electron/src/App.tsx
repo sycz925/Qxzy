@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Routes, Route, Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
-  StockOutlined, AppstoreOutlined, FundOutlined, StarOutlined, WalletOutlined,
-  TrophyOutlined, CalendarOutlined, ApartmentOutlined, SearchOutlined,
-  SettingOutlined, SyncOutlined, WarningOutlined,
+  SearchOutlined, SyncOutlined, WarningOutlined,
   ArrowLeftOutlined, ArrowRightOutlined,
 } from '@ant-design/icons'
 import { Button, Tag, Tooltip, message, Spin, Empty, Table, Alert as AntdAlert } from 'antd'
@@ -38,21 +36,10 @@ import StatusSlogan from './components/StatusSlogan'
 import TaskIndicator from './components/TaskIndicator'
 import QuoteTicker from './components/QuoteTicker'
 import ErrorBoundary from './components/ErrorBoundary'
+import AppSidebar from './components/AppSidebar'
 import { IS_MAC, useAppHistory } from './hooks/useAppHistory'
 
-// 顶部导航项（与原项目 App.jsx 一致）
-const NAV_LINKS = [
-  { to: '/stocks', label: '股票', icon: <StockOutlined /> },
-  { to: '/sectors', label: '板块', icon: <AppstoreOutlined /> },
-  { to: '/etf', label: 'ETF', icon: <FundOutlined /> },
-  { to: '/watchlist', label: '关注', icon: <StarOutlined /> },
-  { to: '/positions', label: '持仓', icon: <WalletOutlined /> },
-  { to: '/strategies', label: '策略', icon: <TrophyOutlined /> },
-  { to: '/restricted-release', label: '解禁', icon: <CalendarOutlined /> },
-  { to: '/industry-map', label: '产业地图', icon: <ApartmentOutlined /> },
-]
-
-// ============ 顶部导航栏（Electron 标题栏：可拖拽、macOS 红绿灯避让、后退/前进） ============
+// ============ 顶部工具条（Electron 标题栏：可拖拽、macOS 红绿灯避让、后退/前进） ============
 // 标题栏图标按钮统一样式（28px 点击区；hover / disabled / focus-visible 都有清晰反馈）
 const HEADER_ICON_BTN =
   'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-white/75 transition-colors ' +
@@ -66,9 +53,7 @@ const TopNav: React.FC<{
   syncRunning: boolean
   healthy: boolean
   dataGap?: { locked?: boolean; missing_count?: number } | null
-  chromeHidden?: boolean
-}> = ({ onSyncClick, syncRunning, healthy, dataGap, chromeHidden }) => {
-  const location = useLocation()
+}> = ({ onSyncClick, syncRunning, healthy, dataGap }) => {
   const navigate = useNavigate()
   const { canGoBack, canGoForward, goBack, goForward } = useAppHistory()
   const backTip = IS_MAC ? '返回上一页（⌘[）' : '返回上一页（Alt+←）'
@@ -79,22 +64,20 @@ const TopNav: React.FC<{
       {/* macOS 窗口是 hiddenInset：左上角红绿灯悬在内容上，必须留出安全区，不然窄窗口时会压住 Logo */}
       <div className={`w-full ${IS_MAC ? 'pl-[84px] pr-3 md:pr-4' : 'px-3 md:px-4'}`}>
         <div className="flex h-12 items-center justify-between gap-2 sm:h-14 md:h-16">
-          {/* 左侧：后退/前进 + Logo + 主导航 */}
+          {/* 左侧：后退/前进 + 品牌（一级导航在左侧 AppSidebar） */}
           <div className="flex min-w-0 items-center gap-1 md:gap-1.5">
-            {!chromeHidden && (
-              <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="页面历史导航">
-                <Tooltip title={backTip}>
-                  <button type="button" aria-label="返回上一页" disabled={!canGoBack} onClick={goBack} className={HEADER_ICON_BTN}>
-                    <ArrowLeftOutlined />
-                  </button>
-                </Tooltip>
-                <Tooltip title={forwardTip}>
-                  <button type="button" aria-label="前进" disabled={!canGoForward} onClick={goForward} className={HEADER_ICON_BTN}>
-                    <ArrowRightOutlined />
-                  </button>
-                </Tooltip>
-              </div>
-            )}
+            <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="页面历史导航">
+              <Tooltip title={backTip}>
+                <button type="button" aria-label="返回上一页" disabled={!canGoBack} onClick={goBack} className={HEADER_ICON_BTN}>
+                  <ArrowLeftOutlined />
+                </button>
+              </Tooltip>
+              <Tooltip title={forwardTip}>
+                <button type="button" aria-label="前进" disabled={!canGoForward} onClick={goForward} className={HEADER_ICON_BTN}>
+                  <ArrowRightOutlined />
+                </button>
+              </Tooltip>
+            </div>
             <Link
               to={dataGap?.locked ? '/data-recovery' : '/'}
               aria-label="启行智研首页"
@@ -103,41 +86,18 @@ const TopNav: React.FC<{
             >
               <span
                 aria-hidden="true"
-                className="flex h-8 w-8 select-none items-center justify-center rounded-[10px] bg-gradient-to-br from-[#c21224] to-[#8a0011] pb-px text-[20px] font-black leading-none text-white shadow-[0_2px_8px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.22)] ring-1 ring-inset ring-white/25"
+                className="flex h-8 select-none items-center justify-center rounded-[10px] bg-white/10 px-2.5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] ring-1 ring-inset ring-white/35"
                 style={{ fontFamily: '"Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif' }}
               >
-                研
+                <span className="text-[15px] font-bold leading-none tracking-[0.06em]">启研</span>
               </span>
             </Link>
-            {!chromeHidden && (
-              <>
-                <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-white/20 md:mx-1" />
-                <nav aria-label="主导航" className="no-scrollbar flex min-w-0 items-center gap-0.5 overflow-x-auto">
-                  {NAV_LINKS.map(item => {
-                    const active = location.pathname === item.to || location.pathname.startsWith(item.to + '/')
-                    return (
-                      <Link
-                        key={item.to}
-                        to={item.to}
-                        aria-current={active ? 'page' : undefined}
-                        className={`flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium transition-colors ${HEADER_FOCUS} ${
-                          active ? 'bg-white/20 text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white'
-                        }`}
-                      >
-                        {item.icon}
-                        <span>{item.label}</span>
-                      </Link>
-                    )
-                  })}
-                </nav>
-              </>
-            )}
           </div>
 
-          {/* 右侧：slogan + 搜索 + 设置 + 任务指示 + 一键更新 + 状态 */}
+          {/* 右侧：数据缺口 + slogan + 搜索 + 任务指示 + 一键更新 + 在线状态（设置已移入左侧栏底部） */}
           <div className="flex shrink-0 items-center gap-1 md:gap-1.5">
             {/* 数据缺口：缺失天数入口（照搬上游 App.jsx：locked 或 missing_count>0 时显示） */}
-            {!chromeHidden && (dataGap?.missing_count ?? 0) > 0 && (
+            {(dataGap?.missing_count ?? 0) > 0 && (
               <Link
                 to="/data-recovery"
                 className={`flex items-center gap-1 rounded-md bg-amber-400/20 px-2 py-1 text-xs text-amber-100 transition-colors hover:bg-amber-400/30 ${HEADER_FOCUS}`}
@@ -146,53 +106,35 @@ const TopNav: React.FC<{
                 <span>缺失 {dataGap?.missing_count} 天</span>
               </Link>
             )}
-            {/* slogan 较宽：窄窗口（<1280）先让位，把空间留给主导航 */}
-            {!chromeHidden && (
-              <span className="hidden xl:inline-flex">
-                <StatusSlogan />
-              </span>
-            )}
-            {!chromeHidden && (
-              <Tooltip title="搜索">
-                <Button
-                  type="text"
-                  aria-label="搜索"
-                  icon={<SearchOutlined />}
-                  onClick={() => navigate('/search')}
-                  className="text-white/80 hover:!text-white hover:!bg-white/10"
-                  size="small"
-                />
-              </Tooltip>
-            )}
-            <Tooltip title="设置">
+            {/* 主导航移到左侧栏后顶栏有了富余：slogan 在 1024px 以上常显 */}
+            <span className="hidden lg:inline-flex">
+              <StatusSlogan />
+            </span>
+            <Tooltip title="搜索">
               <Button
                 type="text"
-                aria-label="设置"
-                icon={<SettingOutlined />}
-                onClick={() => navigate('/settings')}
+                aria-label="搜索"
+                icon={<SearchOutlined />}
+                onClick={() => navigate('/search')}
                 className="text-white/80 hover:!text-white hover:!bg-white/10"
                 size="small"
-              >
-                <span className="hidden md:inline">设置</span>
-              </Button>
+              />
             </Tooltip>
             {/* 全局任务指示器（切页面不中断） */}
-            {!chromeHidden && <TaskIndicator />}
-            {!chromeHidden && (
-              <Tooltip title="同步数据 → 计算RPS/PE → 同步基础数据">
-                <Button
-                  type="primary"
-                  icon={<SyncOutlined />}
-                  loading={syncRunning}
-                  disabled={syncRunning}
-                  onClick={onSyncClick}
-                  className="!bg-white/20 !border-white/30 hover:!bg-white/30 !px-2 sm:!px-4"
-                  size="small"
-                >
-                  <span className="hidden md:inline">{syncRunning ? '更新中...' : '一键更新'}</span>
-                </Button>
-              </Tooltip>
-            )}
+            <TaskIndicator />
+            <Tooltip title="同步数据 → 计算RPS/PE → 同步基础数据">
+              <Button
+                type="primary"
+                icon={<SyncOutlined />}
+                loading={syncRunning}
+                disabled={syncRunning}
+                onClick={onSyncClick}
+                className="!bg-white/20 !border-white/30 hover:!bg-white/30 !px-2 sm:!px-4"
+                size="small"
+              >
+                <span className="hidden md:inline">{syncRunning ? '更新中...' : '一键更新'}</span>
+              </Button>
+            </Tooltip>
             <div
               role="status"
               aria-label={healthy ? '后端在线' : '后端离线'}
@@ -309,10 +251,21 @@ const MainLayout: React.FC = () => {
     } finally { setSyncRunning(false) }
   }
 
+  // 左侧导航：数据恢复页 / 锁定态隐藏整个外框；复盘详情页不保留侧栏（内容更宽）
+  const onReviewDetail = routeLocation.pathname.startsWith('/review/')
+  const showSidebar = !chromeHidden && !onReviewDetail
+  const hideTopPad = chromeHidden && routeLocation.pathname !== '/settings'
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <TopNav onSyncClick={handleSync} syncRunning={syncRunning} healthy={healthy} dataGap={dataGap} chromeHidden={chromeHidden} />
-      <main className="max-w-7xl mx-auto px-2 sm:px-3 md:px-4 pt-14 sm:pt-16 md:pt-20 pb-12 md:pb-14">
+    <div className={`min-h-screen bg-gray-50${showSidebar ? ' with-sidebar' : ''}`}>
+      {!chromeHidden && (
+        <TopNav onSyncClick={handleSync} syncRunning={syncRunning} healthy={healthy} dataGap={dataGap} />
+      )}
+      {showSidebar && <AppSidebar />}
+      {/* 外框隐藏后仍保留一条透明拖拽区，窗口可以拖拽移动（红绿灯由系统绘制） */}
+      {chromeHidden && <div className="app-titlebar fixed inset-x-0 top-0 z-50 h-8" aria-hidden="true" />}
+      <div className={showSidebar ? 'pl-[72px]' : ''}>
+      <main className={`max-w-7xl mx-auto px-2 sm:px-3 md:px-4 pb-12 md:pb-14${hideTopPad ? '' : ' pt-14 sm:pt-16 md:pt-20'}`}>
         {/* 数据缺口锁定：设置页提示 + 其它页强制跳转恢复页（照搬上游 App.jsx :253-262） */}
         {dataLocked && routeLocation.pathname === '/settings' && (
           <AntdAlert
@@ -358,6 +311,7 @@ const MainLayout: React.FC = () => {
         )}
         </ErrorBoundary>
       </main>
+      </div>
 
       {/* 页脚语录跑马灯（无语录时自动隐藏） */}
       <QuoteTicker />
