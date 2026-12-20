@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
-import { Spin, message, notification, Button, Tooltip } from 'antd'
-import { ReloadOutlined, CalendarOutlined, SyncOutlined, InfoCircleOutlined } from '@ant-design/icons'
+import { Spin, message, notification, Button, Tooltip, Segmented, Space, Tag } from 'antd'
+import { SyncOutlined, InfoCircleOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { restrictedReleaseApi } from './api/restrictedReleaseApi'
 import ReleaseDetailModal from './components/restricted-release/ReleaseDetailModal'
@@ -102,81 +102,51 @@ export default function RestrictedRelease() {
   }), { totalValue: 0, totalStocks: 0, activeMonths: 0 })
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* 标题栏 */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-blue-100 rounded-lg">
-              <CalendarOutlined className="text-xl text-blue-600" />
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-800">
-              限售股解禁日历
-            </h1>
-          </div>
-          <p className="text-slate-500 ml-12">全市场解禁数据概览，点击月份查看详情</p>
+    <div>
+      {/* 操作栏（与其他列表页一致：左侧标题 + 标签，右侧筛选 + 操作按钮） */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div className="flex items-center space-x-3">
+          <h2 className="text-lg font-bold">限售股解禁</h2>
+          <Tag color="blue" className="text-xs">{year} 年</Tag>
+          <span className="hidden lg:inline text-xs text-gray-400">全市场解禁数据概览，点击月份查看详情</span>
         </div>
-
-        {/* 统计卡片 */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-          <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100">
-            <div className="text-sm text-slate-500 mb-1">年度解禁总额</div>
-            <div className="text-2xl font-bold text-slate-800">{formatValue(yearStats.totalValue)}</div>
-          </div>
-          <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100">
-            <div className="text-sm text-slate-500 mb-1">涉及股票数</div>
-            <div className="text-2xl font-bold text-slate-800">{yearStats.totalStocks}</div>
-          </div>
-          <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100">
-            <div className="text-sm text-slate-500 mb-1">有解禁月份</div>
-            <div className="text-2xl font-bold text-slate-800">{yearStats.activeMonths}/12</div>
-          </div>
-          <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100">
-            <div className="text-sm text-slate-500 mb-1">日均解禁</div>
-            <div className="text-2xl font-bold text-slate-800">
-              {yearStats.totalValue > 0 ? formatValue(yearStats.totalValue / 365) : '---'}
-            </div>
-          </div>
-        </div>
-
-        {/* 操作栏 */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-          {/* 年份选择器 */}
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-slate-500 mr-2">选择年份：</span>
-            <div className="flex bg-white rounded-lg p-1 shadow-sm border border-slate-200">
-              {[year - 1, year, year + 1].map((y) => (
-                <button
-                  key={y}
-                  onClick={() => setYear(y)}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200
-                    ${y === year 
-                      ? 'bg-blue-600 text-white shadow-sm' 
-                      : 'text-slate-600 hover:bg-slate-100'
-                    }`}
-                >
-                  {y}年
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 同步按钮 */}
+        <Space wrap>
+          <Segmented
+            value={year}
+            onChange={(v) => setYear(Number(v))}
+            options={[year - 1, year, year + 1].map((y) => ({ label: `${y}年`, value: y }))}
+          />
           <Button
             type="primary"
             icon={<SyncOutlined spin={syncing} />}
             onClick={handleSync}
             loading={syncing}
-            className="bg-blue-600 hover:bg-blue-700"
           >
             {syncing ? '同步中...' : '同步数据'}
           </Button>
-        </div>
+        </Space>
+      </div>
 
-        {/* 图例 */}
-        <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-4 mb-6 p-3 bg-white rounded-lg shadow-sm border border-slate-100">
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="text-sm font-medium text-slate-600">解禁规模：</span>
+      {/* 年度统计 */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        {[
+          { label: '年度解禁总额', value: formatValue(yearStats.totalValue) },
+          { label: '涉及股票数', value: yearStats.totalStocks },
+          { label: '有解禁月份', value: `${yearStats.activeMonths}/12` },
+          { label: '日均解禁', value: yearStats.totalValue > 0 ? formatValue(yearStats.totalValue / 365) : '---' },
+        ].map((item) => (
+          <div key={item.label} className="bg-white rounded-lg shadow-sm p-4">
+            <div className="text-xs text-gray-500 mb-1">{item.label}</div>
+            <div className="text-2xl font-bold font-mono text-gray-800">{item.value}</div>
+          </div>
+        ))}
+      </div>
+
+      <Spin spinning={loading}>
+        <div className="bg-white rounded-lg shadow-sm p-4">
+          {/* 图例 */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-100 pb-3 mb-4 text-xs text-gray-500">
+            <span className="text-sm font-medium text-gray-600">解禁规模：</span>
             {[
               { label: '无解禁', color: 'bg-slate-50 border-slate-200' },
               { label: '<500亿', color: 'bg-emerald-50 border-emerald-200' },
@@ -184,33 +154,29 @@ export default function RestrictedRelease() {
               { label: '1000-2000亿', color: 'bg-amber-50 border-amber-200' },
               { label: '2000-3500亿', color: 'bg-orange-50 border-orange-200' },
               { label: '>3500亿', color: 'bg-rose-50 border-rose-200' },
-            ].map((item, idx) => (
-              <div key={idx} className="flex items-center gap-1.5">
+            ].map((item) => (
+              <div key={item.label} className="flex items-center gap-1.5">
                 <div className={`w-4 h-4 rounded ${item.color} border`} />
-                <span className="text-xs text-slate-500">{item.label}</span>
+                <span>{item.label}</span>
               </div>
             ))}
-          </div>
-          <div className="w-px h-4 bg-slate-200 hidden sm:block" />
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="text-sm font-medium text-slate-600">板块：</span>
+            <div className="w-px h-4 bg-gray-200 hidden sm:block" />
+            <span className="text-sm font-medium text-gray-600">板块：</span>
             {Object.entries(MARKET_COLORS).map(([market, color]) => (
               <div key={market} className="flex items-center gap-1.5">
                 <div className="w-3 h-3 rounded-full" style={{ backgroundColor: color }} />
-                <span className="text-xs text-slate-500">{market}</span>
+                <span>{market}</span>
               </div>
             ))}
           </div>
-        </div>
 
-        {/* 热力图矩阵 */}
-        <Spin spinning={loading}>
-          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+          {/* 热力图矩阵 */}
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3">
             {monthsData.map((item) => {
               const colors = getColorByValue(item.total_value)
               const isClickable = item.stock_count > 0
               const marketRatio = item.market_ratio || {}
-              
+
               return (
                 <Tooltip
                   key={item.month}
@@ -230,24 +196,24 @@ export default function RestrictedRelease() {
                   <div
                     className={`
                       ${colors.bg} ${colors.text} ${colors.border}
-                      rounded-xl p-4 border
-                      ${isClickable 
-                        ? 'cursor-pointer hover:shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all duration-200' 
+                      rounded-lg p-3 border
+                      ${isClickable
+                        ? 'cursor-pointer hover:shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all duration-200'
                         : 'cursor-default opacity-60'
                       }
                     `}
                     onClick={() => isClickable && handleMonthClick(item.month)}
                   >
-                    <div className="text-base sm:text-lg font-bold mb-1">
+                    <div className="text-base font-bold mb-1">
                       {item.month}月
                     </div>
-                    <div className="text-sm sm:text-base font-semibold">
+                    <div className="text-sm font-semibold">
                       {formatValue(item.total_value)}
                     </div>
                     <div className="text-xs opacity-75 mt-1">
                       {item.stock_count > 0 ? `${item.stock_count}家` : '无解禁'}
                     </div>
-                    
+
                     {/* 板块比例条 */}
                     {item.total_value > 0 && (
                       <div className="mt-2">
@@ -259,7 +225,7 @@ export default function RestrictedRelease() {
                             return (
                               <div
                                 key={market}
-                                style={{ 
+                                style={{
                                   width: `${ratio}%`,
                                   backgroundColor: MARKET_COLORS[market]
                                 }}
@@ -275,8 +241,8 @@ export default function RestrictedRelease() {
                             if (ratio <= 0) return null
                             return (
                               <div key={market} className="flex items-center gap-1">
-                                <div 
-                                  className="w-1.5 h-1.5 rounded-full" 
+                                <div
+                                  className="w-1.5 h-1.5 rounded-full"
                                   style={{ backgroundColor: MARKET_COLORS[market] }}
                                 />
                                 <span className="text-[9px] opacity-80">{market}</span>
@@ -291,13 +257,13 @@ export default function RestrictedRelease() {
               )
             })}
           </div>
-        </Spin>
-
-        {/* 底部提示 */}
-        <div className="mt-6 flex items-center gap-2 text-sm text-slate-400">
-          <InfoCircleOutlined />
-          <span>点击有色月份查看解禁股票详情，数据来源：东方财富</span>
         </div>
+      </Spin>
+
+      {/* 底部提示 */}
+      <div className="mt-4 flex items-center gap-2 text-xs text-gray-400">
+        <InfoCircleOutlined />
+        <span>点击有色月份查看解禁股票详情，数据来源：东方财富</span>
       </div>
 
       {/* 详情弹窗 */}

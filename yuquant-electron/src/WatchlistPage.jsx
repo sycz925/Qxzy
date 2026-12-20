@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react'
 import { Table, Input, Button, Space, Tag, message, Select, Tooltip } from 'antd'
-import { PlusOutlined, AlertOutlined, StarFilled, TagsOutlined } from '@ant-design/icons'
+import { PlusOutlined, AlertOutlined, TagsOutlined } from '@ant-design/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from './hooks/useQuery'
 import { watchlistApi } from './api/watchlistApi'
@@ -144,7 +144,7 @@ function WatchlistPage() {
     <div>
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div className="flex items-center space-x-3">
-          <h2 className="text-lg font-bold flex items-center"><StarFilled className="text-yellow-500 mr-1.5" />重点关注</h2>
+          <h2 className="text-lg font-bold">关注列表</h2>
           <Tag color="blue" className="text-xs">{data.length} 只</Tag>
         </div>
         <Space wrap>

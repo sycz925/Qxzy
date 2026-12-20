@@ -663,9 +663,7 @@ function PositionPage() {
       {/* 头部 */}
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
         <div className="flex items-center space-x-2">
-          <h2 className="text-lg font-bold flex items-center">
-            <WalletOutlined className="text-blue-600 mr-1.5" />持仓
-          </h2>
+          <h2 className="text-lg font-bold">持仓列表</h2>
           <Select
             style={{ width: 240 }}
             value={accountId}
