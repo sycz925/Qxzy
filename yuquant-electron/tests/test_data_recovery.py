@@ -180,6 +180,30 @@ def run():
             # 确保无论前面是否失败，最后恢复水位
             pass
 
+        # ---------- 第 5b 组：空库（首次使用/数据被清空）→ 必须锁定进数据恢复页 ----------
+        # 用户要求：数据缺失 2 日以上时打开应用直接进数据恢复页；空库没有 is_final 水位，
+        # missing_trade_dates 算不出缺口（返回 []），必须把「空库」本身视为锁定。
+        empty_db_path = tempfile.mktemp(suffix='.db', prefix='data-recovery-empty-test-')
+        try:
+            db_module._local.conn = None
+            db_module.init_db(empty_db_path)
+            st_empty = dgs.get_status(now=mon_eod)
+            check('空库 locked=True', st_empty['locked'] is True, str(st_empty['locked']))
+            check('空库 missing_count=0', st_empty['missing_count'] == 0,
+                  str(st_empty['missing_count']))
+            check('空库 latest_complete_date=None', st_empty['latest_complete_date'] is None,
+                  str(st_empty['latest_complete_date']))
+            check('空库 expected_latest_date=20261214',
+                  st_empty['expected_latest_date'] == '20261214',
+                  str(st_empty['expected_latest_date']))
+        finally:
+            db_module._local.conn = None
+            db_module._db_path = db_path
+            try:
+                os.remove(empty_db_path)
+            except OSError:
+                pass
+
         # ---------- 第 6 组：recover 端点（经 mock 验证真实管线接线） ----------
         from unittest.mock import patch, MagicMock, call
         import backend as backend_module

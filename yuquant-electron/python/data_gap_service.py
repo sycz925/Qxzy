@@ -133,7 +133,10 @@ def get_status(now: Optional[datetime] = None, db=None) -> Dict:
     return {
         # 已批准差异（用户明确要求）：上游为 len(missing) > MAX_ALLOWED_MISSING_DAYS（缺3天才锁定），
         # 桌面端按用户要求改为 >=，即缺失 2 个及以上交易日即锁定顶部入口（只剩数据恢复页与设置页）。
-        'locked': len(missing) >= MAX_ALLOWED_MISSING_DAYS,
+        # 空库（base_data_daily 无 is_final 行，latest_complete_date 为 None）→ 无法计算缺口区间
+        # （missing_trade_dates 返回 []），但首次使用/数据被清空时同样必须进数据恢复页（导入初始数据），
+        # 否则首页全是「无数据」。桌面适配：空库一律视为锁定。
+        'locked': last_complete is None or len(missing) >= MAX_ALLOWED_MISSING_DAYS,
         'missing_count': len(missing),
         'missing_dates': missing,
         'latest_complete_date': last_complete,
