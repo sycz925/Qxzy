@@ -252,7 +252,8 @@ function DataRecoveryPage({ status, onRefresh }) {
   const metrics = [
     { icon: DatabaseOutlined, label: '最后完整交易日', value: formatDate(gap.latest_complete_date), tone: 'text-gray-700' },
     { icon: CalendarOutlined, label: '预期最新交易日', value: formatDate(gap.expected_latest_date), tone: 'text-gray-700' },
-    { icon: ClockCircleOutlined, label: '缺失交易日', value: `${missingCount} 天`, tone: theme.tone },
+    // 空库没有 is_final 水位，缺口语义不适用（后端按「空库一律锁定」处理）——显示占位符而不是误导性的 0 天
+    { icon: ClockCircleOutlined, label: '缺失交易日', value: isEmpty ? '—' : `${missingCount} 天`, tone: theme.tone },
     { icon: StatusIcon, label: '系统状态', value: theme.label, tone: theme.tone },
   ]
 
