@@ -47,8 +47,7 @@ module.exports = {
   // macOS 配置
   mac: {
     target: [
-      { target: 'dmg', arch: ['x64', 'arm64'] },
-      { target: 'zip', arch: ['x64', 'arm64'] }
+      { target: 'dmg', arch: ['x64', 'arm64'] }
     ],
     category: 'public.app-category.finance',
     icon: 'resources/icon.icns',
@@ -63,25 +62,13 @@ module.exports = {
   // Windows 配置
   win: {
     target: [
-      { target: 'nsis', arch: ['x64', 'ia32'] },
-      { target: 'portable', arch: ['x64'] }
+      { target: 'nsis', arch: ['x64', 'ia32'] }
     ],
     icon: 'resources/icon.ico',
     artifactName: '${productName}-${version}-${arch}.${ext}'
     // 代码签名（需要配置证书）
     // certificateFile: build/certificate.p12
     // certificatePassword: ${CERT_PASSWORD}
-  },
-
-  // Linux 配置
-  linux: {
-    target: [
-      { target: 'AppImage', arch: ['x64', 'arm64'] },
-      { target: 'deb', arch: ['x64', 'arm64'] }
-    ],
-    category: 'Office',
-    icon: 'resources/icon.png',
-    maintainer: 'YuQuant Team <team@yuquant.com>'
   },
 
   // NSIS 安装包配置
@@ -121,8 +108,8 @@ module.exports = {
     { from: 'resources/icon.png', to: 'icon.png' }
   ],
 
-  // 压缩配置
-  compression: 'maximum',
+  // 压缩配置：normal 即可（maximum 对几百 MB 的 app 目录压缩极慢，收益有限）
+  compression: 'normal',
   removePackageScripts: true,
   removePackageKeywords: true
 }
