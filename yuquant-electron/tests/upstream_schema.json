@@ -1,0 +1,987 @@
+{
+  "source": "mongodb://localhost:27017/yuquant 全量 $objectToArray + list_indexes",
+  "collections": {
+    "accounts": {
+      "fields": [
+        "account_id",
+        "account_name",
+        "created_at",
+        "current_cash",
+        "initial_capital",
+        "is_disable",
+        "is_primary",
+        "risk_ratio_per_trade",
+        "update_time"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "account_id"
+          ],
+          "unique": true
+        }
+      ],
+      "count": 6
+    },
+    "backfill_progress": {
+      "fields": [
+        "cursor",
+        "done",
+        "done_codes",
+        "fixed_codes",
+        "stats",
+        "status",
+        "total",
+        "updated_at"
+      ],
+      "indexes": [],
+      "count": 18
+    },
+    "base_data_daily": {
+      "fields": [
+        "bti",
+        "calendar_snapshot",
+        "cr10_pct",
+        "cr5_pct",
+        "date",
+        "down_count",
+        "is_final",
+        "ma20_pct",
+        "ma250_pct",
+        "ma50_pct",
+        "nh",
+        "nh_1m",
+        "nh_3m",
+        "nl",
+        "nl_1m",
+        "nl_3m",
+        "total_amount",
+        "up_count",
+        "up_count_ratio"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "date"
+          ],
+          "unique": true
+        }
+      ],
+      "count": 3153
+    },
+    "etf_alerts": {
+      "fields": [
+        "amount",
+        "chg_pct",
+        "close",
+        "close_raw",
+        "code",
+        "created_at",
+        "ene_lower",
+        "ene_ma",
+        "ene_upper",
+        "month_status",
+        "name",
+        "reason",
+        "status",
+        "trade_date",
+        "week_status"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "code",
+            "trade_date",
+            "reason"
+          ],
+          "unique": true
+        },
+        {
+          "keys": [
+            "trade_date",
+            "created_at",
+            "code"
+          ],
+          "unique": false
+        }
+      ],
+      "count": 2030
+    },
+    "etf_basics": {
+      "fields": [
+        "code",
+        "ene_backfilled",
+        "name",
+        "update_time"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "code"
+          ],
+          "unique": true
+        }
+      ],
+      "count": 214
+    },
+    "etf_daily": {
+      "fields": [
+        "amount",
+        "amplitude",
+        "change",
+        "change_pct",
+        "chg_10d",
+        "chg_120d",
+        "chg_20d",
+        "chg_250d",
+        "chg_50d",
+        "chg_5d",
+        "chg_pct",
+        "close",
+        "close_raw",
+        "data_source",
+        "derived_skipped",
+        "high",
+        "high_52w",
+        "high_raw",
+        "is_final",
+        "is_stage2",
+        "low",
+        "low_52w",
+        "low_raw",
+        "ma10",
+        "ma120",
+        "ma150",
+        "ma20",
+        "ma200",
+        "ma250",
+        "ma50",
+        "open",
+        "open_raw",
+        "rps_10",
+        "rps_120",
+        "rps_20",
+        "rps_250",
+        "rps_50",
+        "stage2_detail",
+        "stock_code",
+        "trade_date",
+        "turnover",
+        "update_time",
+        "vol",
+        "vol_ma10",
+        "vol_ma20",
+        "vol_ma5",
+        "vol_ma50",
+        "volume"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "stock_code",
+            "trade_date"
+          ],
+          "unique": true
+        },
+        {
+          "keys": [
+            "trade_date"
+          ],
+          "unique": false
+        }
+      ],
+      "count": 241867
+    },
+    "etf_share_daily": {
+      "fields": [
+        "code",
+        "exchange",
+        "name",
+        "shares",
+        "source",
+        "trade_date",
+        "update_time"
+      ],
+      "indexes": [],
+      "count": 7271
+    },
+    "factor_meta": {
+      "fields": [
+        "pruned_before",
+        "updated_at"
+      ],
+      "indexes": [],
+      "count": 3
+    },
+    "holidays": {
+      "fields": [
+        "dates",
+        "update_time",
+        "year"
+      ],
+      "indexes": [],
+      "count": 15
+    },
+    "index_basics": {
+      "fields": [
+        "code",
+        "is_disable",
+        "market",
+        "name",
+        "pe_ttm",
+        "tdx_code",
+        "update_time"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "code"
+          ],
+          "unique": true
+        }
+      ],
+      "count": 9
+    },
+    "index_daily": {
+      "fields": [
+        "amount",
+        "amplitude",
+        "change",
+        "chg_10d",
+        "chg_120d",
+        "chg_20d",
+        "chg_250d",
+        "chg_50d",
+        "chg_5d",
+        "chg_pct",
+        "close",
+        "data_source",
+        "data_type",
+        "high",
+        "is_final",
+        "low",
+        "ma20",
+        "ma200",
+        "ma50",
+        "open",
+        "stock_code",
+        "trade_date",
+        "update_time",
+        "volume"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "stock_code",
+            "trade_date"
+          ],
+          "unique": true
+        },
+        {
+          "keys": [
+            "trade_date"
+          ],
+          "unique": false
+        }
+      ],
+      "count": 41983
+    },
+    "index_pe_daily": {
+      "fields": [
+        "code",
+        "date",
+        "pe_ttm"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "code",
+            "date"
+          ],
+          "unique": true
+        }
+      ],
+      "count": 3596
+    },
+    "industry_map": {
+      "fields": [
+        "chain",
+        "generated_at",
+        "industry",
+        "keyword",
+        "overview"
+      ],
+      "indexes": [],
+      "count": 14
+    },
+    "market_daily": {
+      "fields": [
+        "active_sectors",
+        "ai_analysis",
+        "compute_time",
+        "group_stats",
+        "is_final",
+        "low_position_sectors",
+        "new_high",
+        "overview",
+        "trade_date"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "trade_date"
+          ],
+          "unique": true
+        }
+      ],
+      "count": 3153
+    },
+    "monthly_summary": {
+      "fields": [
+        "generated_at",
+        "month",
+        "position_source",
+        "prompt_version",
+        "sector_ranking",
+        "summary",
+        "week_count",
+        "year"
+      ],
+      "indexes": [],
+      "count": 6
+    },
+    "pipeline_timings": {
+      "fields": [
+        "created_at",
+        "duration_seconds",
+        "load",
+        "rss_mb",
+        "step_key",
+        "step_name",
+        "task_id",
+        "task_name",
+        "timings",
+        "trade_date"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "created_at"
+          ],
+          "unique": false
+        },
+        {
+          "keys": [
+            "task_id"
+          ],
+          "unique": false
+        }
+      ],
+      "count": 35
+    },
+    "positions": {
+      "fields": [
+        "account_id",
+        "anchor_close",
+        "asset_type",
+        "atr_entry",
+        "avg_sell_price",
+        "buy_date",
+        "buy_price",
+        "buy_shares",
+        "close_note",
+        "closed_at",
+        "created_at",
+        "holding_calendar_days",
+        "holding_days",
+        "initial_stop_loss_price",
+        "last_sell_date",
+        "last_sell_price",
+        "last_updated",
+        "note",
+        "position_id",
+        "realized_cost",
+        "realized_pnl",
+        "remaining_shares",
+        "return_ratio",
+        "risk_check_status",
+        "sell_date",
+        "sell_price",
+        "sells",
+        "snapshot",
+        "sold_shares",
+        "status",
+        "stock_code",
+        "stock_name",
+        "suggested_max_shares",
+        "take_profit_reference_price",
+        "update_time"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "position_id"
+          ],
+          "unique": true
+        },
+        {
+          "keys": [
+            "account_id",
+            "status"
+          ],
+          "unique": false
+        },
+        {
+          "keys": [
+            "stock_code"
+          ],
+          "unique": false
+        }
+      ],
+      "count": 52
+    },
+    "sector_basics": {
+      "fields": [
+        "block_type",
+        "code",
+        "is_disable",
+        "name",
+        "source",
+        "stock_codes",
+        "stock_count",
+        "tdx_code",
+        "ths_code",
+        "update_time"
+      ],
+      "indexes": [],
+      "count": 430
+    },
+    "sector_daily": {
+      "fields": [
+        "amount",
+        "amount_pct",
+        "chg_10d",
+        "chg_120d",
+        "chg_20d",
+        "chg_250d",
+        "chg_50d",
+        "chg_5d",
+        "chg_pct",
+        "close",
+        "close_pct",
+        "data_source",
+        "derived_skipped",
+        "followers",
+        "high",
+        "high_52w",
+        "is_final",
+        "is_stage2",
+        "low",
+        "low_52w",
+        "ma10",
+        "ma120",
+        "ma150",
+        "ma20",
+        "ma200",
+        "ma250",
+        "ma5",
+        "ma50",
+        "main_force",
+        "open",
+        "pioneer",
+        "rps_10",
+        "rps_120",
+        "rps_20",
+        "rps_250",
+        "rps_50",
+        "stage2_detail",
+        "stock_code",
+        "trade_date",
+        "update_time",
+        "vol",
+        "vol_ma10",
+        "vol_ma20",
+        "vol_ma5",
+        "vol_ma50",
+        "vol_orig"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "stock_code",
+            "trade_date"
+          ],
+          "unique": true
+        },
+        {
+          "keys": [
+            "trade_date"
+          ],
+          "unique": false
+        }
+      ],
+      "count": 534729
+    },
+    "stock_alerts": {
+      "fields": [
+        "amount",
+        "chg_pct",
+        "close",
+        "close_raw",
+        "code",
+        "created_at",
+        "ene_lower",
+        "ene_ma",
+        "ene_upper",
+        "month_status",
+        "name",
+        "reason",
+        "status",
+        "trade_date",
+        "type",
+        "week_status"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "code",
+            "trade_date",
+            "reason"
+          ],
+          "unique": true
+        },
+        {
+          "keys": [
+            "trade_date",
+            "created_at",
+            "code"
+          ],
+          "unique": false
+        }
+      ],
+      "count": 6575
+    },
+    "stock_basics": {
+      "fields": [
+        "delist_date",
+        "is_disable",
+        "is_st",
+        "list_date",
+        "liutongguben",
+        "market",
+        "region",
+        "stock_code",
+        "stock_name",
+        "sub_industry",
+        "suspend",
+        "update_time",
+        "zongguben"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "stock_code"
+          ],
+          "unique": true
+        },
+        {
+          "keys": [
+            "market"
+          ],
+          "unique": false
+        }
+      ],
+      "count": 5242
+    },
+    "stock_daily": {
+      "fields": [
+        "amount",
+        "amount_pct",
+        "amplitude",
+        "change",
+        "change_pct",
+        "chg_10d",
+        "chg_120",
+        "chg_120d",
+        "chg_20",
+        "chg_20d",
+        "chg_250",
+        "chg_250d",
+        "chg_50",
+        "chg_50d",
+        "chg_5d",
+        "chg_pct",
+        "close",
+        "close_pct",
+        "data_source",
+        "data_type",
+        "high",
+        "high_52w",
+        "is_active",
+        "is_final",
+        "is_stage2",
+        "low",
+        "low_52w",
+        "ma10",
+        "ma120",
+        "ma150",
+        "ma20",
+        "ma200",
+        "ma250",
+        "ma5",
+        "ma50",
+        "open",
+        "repaired_orig",
+        "rps_10",
+        "rps_120",
+        "rps_20",
+        "rps_250",
+        "rps_50",
+        "rps_sum",
+        "source_repaired",
+        "stage2_detail",
+        "stock_code",
+        "trade_date",
+        "turnover",
+        "update_time",
+        "vol",
+        "vol_ma10",
+        "vol_ma20",
+        "vol_ma5",
+        "vol_ma50",
+        "volume"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "stock_code",
+            "trade_date"
+          ],
+          "unique": true
+        },
+        {
+          "keys": [
+            "trade_date"
+          ],
+          "unique": false
+        }
+      ],
+      "count": 12343931
+    },
+    "stock_restricted_release": {
+      "fields": [
+        "close_price",
+        "created_at",
+        "float_ratio",
+        "release_date",
+        "release_market_value",
+        "release_shares",
+        "release_type",
+        "stock_code",
+        "stock_name",
+        "updated_at"
+      ],
+      "indexes": [],
+      "count": 15071
+    },
+    "stock_status_daily": {
+      "fields": [
+        "code",
+        "day",
+        "month",
+        "tdx_status",
+        "trade_date",
+        "type",
+        "update_time",
+        "week"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "type",
+            "code",
+            "trade_date"
+          ],
+          "unique": true
+        },
+        {
+          "keys": [
+            "type",
+            "trade_date",
+            "day",
+            "week",
+            "month"
+          ],
+          "unique": false
+        }
+      ],
+      "count": 731636
+    },
+    "stock_xdxr": {
+      "fields": [
+        "fingerprint",
+        "stock_code",
+        "update_time"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "stock_code"
+          ],
+          "unique": true
+        }
+      ],
+      "count": 5230
+    },
+    "strong_sector_daily": {
+      "fields": [
+        "chg_pct",
+        "close",
+        "code",
+        "is_stage2",
+        "name",
+        "rank",
+        "red_count",
+        "red_ratio",
+        "rps_10",
+        "rps_120",
+        "rps_50",
+        "rps_sum",
+        "sector_code",
+        "sector_name",
+        "total_count",
+        "trade_date",
+        "update_time"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "trade_date",
+            "sector_code"
+          ],
+          "unique": true
+        },
+        {
+          "keys": [
+            "trade_date"
+          ],
+          "unique": false
+        }
+      ],
+      "count": 1073
+    },
+    "strong_stock_daily": {
+      "fields": [
+        "amount",
+        "change_pct",
+        "chg_5d",
+        "close",
+        "code",
+        "is_stage2",
+        "market",
+        "name",
+        "rank",
+        "rps_10",
+        "rps_120",
+        "rps_20",
+        "rps_250",
+        "rps_50",
+        "tdx_day",
+        "tdx_month",
+        "tdx_status",
+        "tdx_week",
+        "trade_date",
+        "turnover",
+        "update_time"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "trade_date",
+            "code"
+          ],
+          "unique": true
+        },
+        {
+          "keys": [
+            "trade_date"
+          ],
+          "unique": false
+        }
+      ],
+      "count": 2
+    },
+    "sync_tasks": {
+      "fields": [
+        "completed_at",
+        "completed_count",
+        "created_at",
+        "current_step",
+        "current_stock",
+        "current_stock_name",
+        "error",
+        "failed_count",
+        "message",
+        "name",
+        "skipped_count",
+        "sources",
+        "status",
+        "steps",
+        "task_id",
+        "total_count",
+        "updated_at"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "task_id"
+          ],
+          "unique": true
+        },
+        {
+          "keys": [
+            "updated_at"
+          ],
+          "unique": false
+        }
+      ],
+      "count": 2
+    },
+    "system_config": {
+      "fields": [
+        "key",
+        "update_time",
+        "value"
+      ],
+      "indexes": [],
+      "count": 4
+    },
+    "tdx_servers": {
+      "fields": [
+        "created_at",
+        "host",
+        "is_primary",
+        "name",
+        "port"
+      ],
+      "indexes": [],
+      "count": 14
+    },
+    "watchlist": {
+      "fields": [
+        "code",
+        "created_at",
+        "mark",
+        "tdx_status",
+        "type"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "code",
+            "type"
+          ],
+          "unique": true
+        }
+      ],
+      "count": 19
+    },
+    "watchlist_alerts": {
+      "fields": [
+        "chg_pct",
+        "close",
+        "close_raw",
+        "code",
+        "created_at",
+        "ene_lower",
+        "ene_ma",
+        "ene_upper",
+        "ma_period",
+        "month_status",
+        "name",
+        "reason",
+        "status",
+        "trade_date",
+        "type",
+        "vol",
+        "vol_min",
+        "week_status"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "code",
+            "trade_date",
+            "reason"
+          ],
+          "unique": true
+        },
+        {
+          "keys": [
+            "trade_date",
+            "created_at",
+            "code"
+          ],
+          "unique": false
+        }
+      ],
+      "count": 122
+    },
+    "weekly_reviews": {
+      "fields": [
+        "account_id",
+        "account_name",
+        "commentary",
+        "discipline",
+        "end_date",
+        "equity_curve",
+        "generated_at",
+        "period",
+        "period_end",
+        "period_label",
+        "period_start",
+        "prev_trade_day",
+        "quality",
+        "start_date",
+        "summary",
+        "trade_day_count",
+        "trade_days",
+        "trades",
+        "update_time",
+        "week_end",
+        "week_label",
+        "week_start"
+      ],
+      "indexes": [
+        {
+          "keys": [
+            "account_id",
+            "period",
+            "period_start"
+          ],
+          "unique": true
+        }
+      ],
+      "count": 13
+    },
+    "weekly_summary": {
+      "fields": [
+        "ai_position_range",
+        "dates",
+        "generated_at",
+        "month",
+        "position_consistency",
+        "position_range",
+        "position_source",
+        "prompt_version",
+        "rule_position",
+        "sector_ranking",
+        "summary",
+        "week_index",
+        "year"
+      ],
+      "indexes": [],
+      "count": 28
+    }
+  }
+}

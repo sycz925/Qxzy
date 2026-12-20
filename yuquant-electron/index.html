@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>启行智研 - A股量化桌面端</title>
+    <link rel="icon" type="image/png" href="./icon.png" />
+    <style>
+      /* 开屏动画（首屏）：在 JS 包解析前即可绘制，React 首次渲染后由 src/main.tsx 淡出移除 */
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #f6f7f9;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        color: #1f2329;
+        transition: opacity 0.35s ease, visibility 0.35s ease;
+      }
+      #boot-splash.is-hiding {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      #boot-splash .boot-splash__logo {
+        width: 72px;
+        height: 72px;
+        display: block;
+        object-fit: contain;
+        animation: boot-splash-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+      #boot-splash .boot-splash__name {
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        animation: boot-splash-fade 0.6s ease 0.1s both;
+      }
+      #boot-splash .boot-splash__bar {
+        width: 96px;
+        height: 3px;
+        border-radius: 999px;
+        background: rgba(166, 1, 18, 0.12);
+        overflow: hidden;
+      }
+      #boot-splash .boot-splash__bar i {
+        display: block;
+        width: 40%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #b30e22, #8f0012);
+        animation: boot-splash-slide 1.1s ease-in-out infinite;
+      }
+      @keyframes boot-splash-slide {
+        0% { transform: translateX(-120%); }
+        100% { transform: translateX(300%); }
+      }
+      @keyframes boot-splash-pop {
+        from { opacity: 0; transform: scale(0.92); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      @keyframes boot-splash-fade {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-splash .boot-splash__logo,
+        #boot-splash .boot-splash__name,
+        #boot-splash .boot-splash__bar i {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 简约开屏动画：React 挂载后的下一帧开始淡出（见 src/main.tsx） -->
+    <div id="boot-splash" role="status" aria-label="正在启动启行智研">
+      <img class="boot-splash__logo" src="./icon.png" alt="" width="72" height="72" />
+      <div class="boot-splash__name">启行智研</div>
+      <div class="boot-splash__bar"><i></i></div>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "_comment": "通达信连接参数（服务器列表已迁移至数据库 tdx_servers 集合，请在设置页「通达信服务」中管理）",
+  "connection": {
+    "timeout": 5,
+    "pool_size": 24,
+    "ttl_seconds": 900,
+    "max_retries": 3
+  }
+}

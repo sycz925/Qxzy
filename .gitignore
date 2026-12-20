@@ -1,0 +1,62 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+/build/
+python/build/
+python/dist/
+.eggs/
+
+# Node
+node_modules/
+client/dist/
+dist-electron/
+.electron-cache/
+.npm-cache/
+.pnpm-cache/
+
+# IDE
+.idea/
+.vscode/
+.trae/
+.mimocode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# 一次性调试/临时脚本
+tmp/
+
+# Data
+data/
+demo.xlsx
+
+# Vendor
+_vendor/
+
+# Refactor working artifacts
+.refactor/logs/
+.refactor/checkpoints/
+.refactor/tasks/
+
+# PyInstaller 打包产物（./run.sh package 重新生成）
+yuquant-electron/resources/python-dist/
+# TypeScript 增量编译缓存
+*.tsbuildinfo

@@ -1,0 +1,6 @@
+{
+  "_comment": "上游 YuQuant 开发 tag 配置：current_development_tag = 已完成移植的版本；planned_development_tag = 下一步要开发的版本。两者相同表示按当前 tag 开发/核对；不同时先比较 current..planned 的差异并移植 planned，完成后把 current 更新为 planned。",
+  "upstream_repo": "/Users/yubo/Desktop/work/study/YuQuant",
+  "current_development_tag": "1.0.1",
+  "planned_development_tag": "1.0.1"
+}

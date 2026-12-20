@@ -1,0 +1,59 @@
+ M app/client/src/App.jsx
+ M app/client/src/api.js
+ M app/client/src/components/AlertReasonTag.jsx
+ M app/client/src/components/StatusSlogan.jsx
+ M app/client/src/components/chart/indicators.js
+ M app/client/src/components/position/PositionDetailDrawer.jsx
+ M app/client/src/components/position/PositionEntryDialog.jsx
+ M app/client/src/components/position/WeeklyReviewPanel.jsx
+ M app/client/src/components/position/utils.js
+ M app/client/src/index.css
+ M app/client/src/pages/ETFAlertPage.jsx
+ M app/client/src/pages/PositionPage.jsx
+ M app/client/src/pages/SearchPage.jsx
+ M app/client/src/pages/StockAnalysis.jsx
+ M app/client/src/pages/StockPage.jsx
+ M app/client/src/pages/StrongSectorPage.jsx
+ M app/client/src/pages/WatchlistAlertPage.jsx
+ M app/client/src/pages/WatchlistPage.jsx
+ M app/data/db.py
+ M app/data/holidays.py
+ M app/engine/ene_alert.py
+ M app/engine/position_risk.py
+ M app/engine/watchlist_alert.py
+ M app/server/api/alert.py
+ M app/server/api/market_review.py
+ M app/server/api/stocks.py
+ M app/server/api/watchlist.py
+ M app/server/main.py
+ M app/server/services/alert_recheck_service.py
+ M app/server/services/period_review_service.py
+ M app/server/services/position_service.py
+ M app/server/services/stock_status_service.py
+ M docs/plans/2026-08-08-tdx-formula-overlay.md
+ M docs/plans/2026-10-16-position-risk-management.md
+ M tests/test_alert_reason_tag.py
+ M tests/test_etf_alert_status.py
+ M tests/test_etf_week_red.py
+ M tests/test_status_consistency.py
+ M tests/test_stock_status.py
+ M tests/test_tdx_status_month.py
+ M tests/test_watchlist_alert_rules.py
+ M tests/test_watchlist_alert_status.py
+?? app/client/src/components/position/TradeTriangle.jsx
+?? app/client/src/pages/StockAlertPage.jsx
+?? app/engine/stock_alert.py
+?? app/engine/tdx_status.py
+?? docs/plans/2026-12-16-alert-week-month-green.md
+?? docs/plans/2026-12-16-stock-alert.md
+?? docs/plans/2026-12-16-trade-triangle.md
+?? tests/test_alert_category_filter.py
+?? tests/test_alert_kline_period.py
+?? tests/test_period_review_realized_rr.py
+?? tests/test_position_row_highlight.py
+?? tests/test_stock_alert.py
+?? tests/test_tdx_status.py
+?? tests/test_trade_triangle.py
+?? "\346\235\277\345\235\227\346\214\207\346\225\26020261018.xls"
+?? "\346\246\202\345\277\265\346\235\277\345\235\227.txt"
+?? "\351\234\200\346\261\202.txt"

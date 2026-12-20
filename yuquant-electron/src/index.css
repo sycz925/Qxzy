@@ -1,0 +1,124 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 与原项目 YuQuant/app/client/src/index.css 保持一致 */
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: #f9fafb;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+/* iOS 安全区域适配 */
+.safe-area-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* 移动端滚动优化 */
+@media (max-width: 639px) {
+  body {
+    -webkit-overflow-srolling: touch;
+    overscroll-behavior: none;
+  }
+}
+
+/* 移动端触摸反馈 */
+@media (hover: none) and (pointer: coarse) {
+  button:active,
+  a:active {
+    opacity: 0.7;
+    transition: opacity 0.1s;
+  }
+}
+
+/* 滚动条样式（桌面端优化） */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
+
+/* 表格数字列等宽字体（对齐美观） */
+.font-mono {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+}
+
+/* ===== 全局 slogan 徽标（照搬上游 index.css:66-128）===== */
+.slogan-pill {
+  display: inline-flex; align-items: center; gap: 6px; height: 24px;
+  padding: 0 9px 0 8px; border-radius: 999px; border: 1px solid transparent;
+  font-size: 11.5px; line-height: 1; font-weight: 600; letter-spacing: 0.1em;
+  white-space: nowrap; user-select: none; backdrop-filter: blur(6px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 1px 6px rgba(0,0,0,.18);
+  transition: transform .18s ease, box-shadow .25s ease, filter .25s ease;
+}
+.slogan-pill:hover {
+  transform: translateY(-1px); filter: brightness(1.1);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 3px 12px rgba(0,0,0,.25);
+}
+.slogan-dot {
+  width: 7px; height: 7px; border-radius: 999px; flex: none;
+  animation: slogan-breath 2.6s ease-in-out infinite;
+}
+.slogan-text { letter-spacing: .08em; padding-left: 2px; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.slogan-tag {
+  margin-left: 2px; padding: 1px 5px; border-radius: 999px; border: 1px solid transparent;
+  font-size: 10px; font-weight: 600; letter-spacing: .06em; opacity: .95;
+  background: rgba(255,255,255,.08);
+}
+@keyframes slogan-breath { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.55; transform:scale(.86); } }
+@media (max-width: 767px) { .slogan-pill { padding:0 8px; } .slogan-text { letter-spacing:.04em; } }
+
+/* ===== 页脚语录轮播（照搬上游 index.css:130-148）===== */
+.quote-rotator { min-height: 32px; }
+.quote-rotator-in { animation: quote-rotator-in .45s ease; }
+.quote-rotator-out { opacity: 0; transform: translateX(-10px); transition: opacity .3s ease, transform .3s ease; }
+@keyframes quote-rotator-in { from { opacity:0; transform:translateX(12px); } to { opacity:1; transform:translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .quote-rotator-in { animation:none; } .quote-rotator-out { transition:none; } }
+
+/* ===== Electron 标题栏（titleBarStyle: hiddenInset）=====
+ * 顶栏整条作为窗口拖拽区，可拖动/双击缩放窗口；其中的链接与按钮恢复为可点击区。
+ * 注意：-webkit-app-region 不继承，所以交互元素要显式 no-drag。 */
+.app-titlebar {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.app-titlebar a,
+.app-titlebar button,
+.app-titlebar input,
+.app-titlebar [role='button'] {
+  -webkit-app-region: no-drag;
+}
+
+/* 主导航在窄窗口可横向滚动：隐藏滚动条，避免压到图标文字 */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
