@@ -10,12 +10,14 @@ import {
   EditOutlined, DeleteOutlined, CheckOutlined, CloseOutlined,
   SearchOutlined, ReloadOutlined, ThunderboltOutlined,
 } from '@ant-design/icons'
+import { useLocation } from 'react-router-dom'
 import { usePython } from './hooks/useElectronAPI'
 import { useTaskCenter } from './contexts/TaskCenter'
 import CompareDataModal from './CompareDataModal'
 import ImportSectorModal from './ImportSectorModal'
 import StockDiagnoseDialog from './StockDiagnoseDialog'
 import LeguleguTokenDialog from './components/settings/LeguleguTokenDialog'
+import BackButton from './components/BackButton'
 
 const { Title, Text } = Typography
 
@@ -45,6 +47,8 @@ function EntityCard({ icon, iconBg, title, description, onManage }: {
 
 const SettingsPage: React.FC = () => {
   const { call } = usePython()
+  const location = useLocation()
+  const fromRecovery = !!(location.state as { fromRecovery?: boolean } | null)?.fromRecovery
   const [manage, setManage] = useState<ManageState>({ open: false, category: '', title: '' })
   const [tdxOpen, setTdxOpen] = useState(false)
   const [deepseek, setDeepseek] = useState(true)
@@ -172,6 +176,12 @@ const SettingsPage: React.FC = () => {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12">
+      {fromRecovery && (
+        <div className="-mb-4 flex items-center gap-1">
+          <BackButton fallback="/data-recovery" />
+          <span className="text-xs text-gray-400">返回数据恢复中心</span>
+        </div>
+      )}
       <header className="flex items-center space-x-4">
         <div className="p-3 bg-gray-900 rounded-2xl text-white">
           <SettingOutlined style={{ fontSize: '24px' }} />

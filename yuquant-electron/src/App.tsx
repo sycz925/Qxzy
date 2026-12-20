@@ -225,7 +225,10 @@ const MainLayout: React.FC = () => {
   // 数据缺口锁定逻辑（完全照搬上游 App.jsx :77-81）
   const dataLocked = !!dataGap?.locked
   const onRecoveryPage = routeLocation.pathname === '/data-recovery'
-  const chromeHidden = dataLocked || onRecoveryPage
+  // 从数据恢复页点「设置」进入时保持全屏：不显示顶栏与左侧栏（与锁定态的设置页一致），由设置页内返回按钮回恢复页
+  const recoverySettings =
+    routeLocation.pathname === '/settings' && !!(routeLocation.state as { fromRecovery?: boolean } | null)?.fromRecovery
+  const chromeHidden = dataLocked || onRecoveryPage || recoverySettings
 
   // 最新交易日（照搬上游 App.jsx：health 返回 latest_trade_date；桌面走 calendar:latestTradeDate）
   useEffect(() => {
@@ -255,6 +258,7 @@ const MainLayout: React.FC = () => {
   const onReviewDetail = routeLocation.pathname.startsWith('/review/')
   const showSidebar = !chromeHidden && !onReviewDetail
   const hideTopPad = chromeHidden && routeLocation.pathname !== '/settings'
+  const isRecoveryPage = routeLocation.pathname === '/data-recovery'
 
   return (
     <div className={`min-h-screen bg-gray-50${showSidebar ? ' with-sidebar' : ''}`}>
@@ -262,10 +266,11 @@ const MainLayout: React.FC = () => {
         <TopNav onSyncClick={handleSync} syncRunning={syncRunning} healthy={healthy} dataGap={dataGap} />
       )}
       {showSidebar && <AppSidebar />}
-      {/* 外框隐藏后仍保留一条透明拖拽区，窗口可以拖拽移动（红绿灯由系统绘制） */}
-      {chromeHidden && <div className="app-titlebar fixed inset-x-0 top-0 z-50 h-8" aria-hidden="true" />}
+      {/* 外框隐藏后仍保留一条透明拖拽区，窗口可以拖拽移动（红绿灯由系统绘制）；数据恢复页自带同款顶栏，拖拽区由横幅承担 */}
+      {chromeHidden && !isRecoveryPage && <div className="app-titlebar fixed inset-x-0 top-0 z-50 h-8" aria-hidden="true" />}
       <div className={showSidebar ? 'pl-[72px]' : ''}>
-      <main className={`max-w-7xl mx-auto px-2 sm:px-3 md:px-4 pb-12 md:pb-14${hideTopPad ? '' : ' pt-14 sm:pt-16 md:pt-20'}`}>
+      {/* 数据恢复页的通栏横幅与主壳顶栏同高同色，需要全宽铺满；其它页保持 max-w-7xl 居中 */}
+      <main className={isRecoveryPage ? 'w-full pb-12 md:pb-14' : `max-w-7xl mx-auto px-2 sm:px-3 md:px-4 pb-12 md:pb-14${hideTopPad ? '' : ' pt-14 sm:pt-16 md:pt-20'}`}>
         {/* 数据缺口锁定：设置页提示 + 其它页强制跳转恢复页（照搬上游 App.jsx :253-262） */}
         {dataLocked && routeLocation.pathname === '/settings' && (
           <AntdAlert

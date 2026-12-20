@@ -19,10 +19,10 @@ import {
   InfoCircleOutlined,
 } from '@ant-design/icons'
 import { dataRecoveryApi } from '../api/dataRecoveryApi'
-import BackButton from '../components/BackButton'
 import { taskApi } from '../api'
+import { IS_MAC } from '../hooks/useAppHistory'
 
-const { Title, Text } = Typography
+const { Text } = Typography
 
 // 语义色 token（ui-ux-pro-max: color-semantic，组件内不写裸 hex）
 const PRIMARY = '#2563eb' // blue-600
@@ -50,7 +50,6 @@ const STATUS_THEME = {
   locked: {
     hero: 'bg-gradient-to-r from-blue-600 to-blue-800',
     badge: 'bg-white text-rose-700',
-    bubble: 'bg-white/15',
     tone: 'text-rose-600',
     icon: LockOutlined,
     label: '系统已锁定',
@@ -60,7 +59,6 @@ const STATUS_THEME = {
   warning: {
     hero: 'bg-gradient-to-r from-blue-600 to-blue-800',
     badge: 'bg-white text-amber-700',
-    bubble: 'bg-white/15',
     tone: 'text-amber-600',
     icon: UnlockOutlined,
     label: '数据有缺口',
@@ -70,7 +68,6 @@ const STATUS_THEME = {
   healthy: {
     hero: 'bg-gradient-to-r from-blue-600 to-blue-800',
     badge: 'bg-white text-blue-700',
-    bubble: 'bg-white/15',
     tone: 'text-blue-600',
     icon: CheckCircleOutlined,
     label: '数据完整',
@@ -203,56 +200,40 @@ function DataRecoveryPage({ status, onRefresh }) {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* ===== 顶部状态横幅 ===== */}
-      <div className={`relative overflow-hidden ${theme.hero} text-white`}>
-        <div className="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10" aria-hidden="true" />
-        <div className="absolute -left-10 bottom-0 h-40 w-40 rounded-full bg-white/5" aria-hidden="true" />
-        <div className="relative max-w-6xl mx-auto px-6 py-9">
-          <div className="flex items-start justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-4">
-              <div className={`h-14 w-14 rounded-2xl ${theme.bubble} ring-1 ring-white/30 flex items-center justify-center`} aria-hidden="true">
-                <CloudSyncOutlined className="text-3xl" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Title level={2} className="!mb-0 !text-white">数据恢复中心</Title>
-                  <span className={`inline-flex items-center gap-1 rounded-full border-0 px-2.5 py-0.5 text-xs font-semibold ${theme.badge}`}>
-                    <StatusIcon /> {theme.label}
-                  </span>
-                </div>
-                <p className="mt-1.5 mb-0 text-white text-sm max-w-xl">{theme.hint}</p>
-              </div>
-            </div>
-            <div className="flex gap-2">
-              {stateKey === 'healthy' && (
-                <BackButton fallback="/" className="!text-white/90 hover:!bg-white/15 hover:!text-white" />
-              )}
-              <Button
-                type="text"
-                icon={<SettingOutlined />}
-                onClick={() => navigate('/settings')}
-                className="!text-white hover:!bg-white/15 min-h-[44px] transition-colors duration-200"
-                aria-label="打开设置"
-              >
-                设置
-              </Button>
-            </div>
+      {/* ===== 顶部状态横幅（与主壳顶栏同高、同蓝渐变的通栏工具条） ===== */}
+      <div className={`app-titlebar relative overflow-hidden ${theme.hero} text-white shadow-lg`}>
+        <div className={`relative w-full flex h-12 items-center justify-between gap-2 sm:h-14 md:h-16 ${IS_MAC ? 'pl-[84px] pr-3 md:pr-4' : 'px-3 md:px-4'}`}>
+          <div className="flex min-w-0 items-center gap-2 md:gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-white/10 ring-1 ring-inset ring-white/35" aria-hidden="true">
+              <CloudSyncOutlined className="text-base" />
+            </span>
+            <span className="shrink-0 whitespace-nowrap text-[15px] font-semibold tracking-wide md:text-base">数据恢复中心</span>
+            <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${theme.badge}`}>
+              <StatusIcon /> {theme.label}
+            </span>
+            <span className="hidden min-w-0 truncate text-xs text-white/75 lg:inline">{theme.hint}</span>
+            {missingCount > 0 && (
+              <span className="hidden shrink-0 items-center rounded-md bg-white/15 px-2 py-0.5 text-xs font-medium tabular-nums sm:inline-flex">
+                缺 {missingCount} 天 · 阈值 {maxAllowed} 天{locked ? ' · 已锁定' : ''}
+              </span>
+            )}
           </div>
-
-          {/* 大号缺失天数 */}
-          {missingCount > 0 && (
-            <div className="mt-6 flex items-end gap-3">
-              <span className="text-6xl font-bold leading-none tabular-nums">{missingCount}</span>
-              <div className="pb-1">
-                <div className="text-sm font-medium">个交易日待补全</div>
-                <div className="text-xs text-white">阈值 {maxAllowed} 天 · {locked ? '已触发锁定' : '未触发锁定'}</div>
-              </div>
-            </div>
-          )}
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              type="text"
+              size="small"
+              icon={<SettingOutlined />}
+              onClick={() => navigate('/settings', { state: { fromRecovery: true } })}
+              className="!text-white/90 hover:!bg-white/15 hover:!text-white transition-colors duration-200"
+              aria-label="打开设置"
+            >
+              设置
+            </Button>
+          </div>
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-6 py-6 space-y-5">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
         {/* ===== 关键指标 ===== */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {metrics.map((m) => {
