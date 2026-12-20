@@ -21,7 +21,7 @@ ${app_name} 一键脚本
   build      完整构建（类型检查 + 前端打包 + 主进程编译）
   run        构建后运行 Electron（直接加载 dist，无需 Vite）
   test       全部测试（IPC 契约 + IPC 安全策略 + 后端 + PyTdX/日历/Schema + 设置页 + ETF列表语义 + ETF筛选真实库 + ETF预警真实库 + 任务中心 + 行情数据RPC真实库对拍 + 列表页后端 + 首页日历复盘后端 + 股票预警引擎 + 市场监控/分析后端 + 自选股关注列表 + 强势股票 + 数据恢复状态检测 + 一键更新同步链路回归 + 批量预取加速 + 策略回测 + 产业地图 + 六步更新管线 + 乐咕乐股 Token/PE + Python桥接 + ETF 因子数据级对拍 + 数据维护对拍 + 渲染纯逻辑，共 973 项）
-  package    一键打包成桌面安装包（macOS dmg / Windows nsis / Linux AppImage；自动复用已下载的 Electron 缓存）
+  package    一键打包成桌面安装包（macOS dmg / Windows nsis / Linux AppImage；单连接+国内镜像下载 Electron）
   clean      清理构建产物
   doctor     环境自检（Node/Electron/Python/依赖完整性）
   gui-smoke  GUI 冒烟测试（仅本地有 GUI 时执行，沙箱会 SIGTRAP）
@@ -187,29 +187,13 @@ cmd_dev() {
 
 cmd_package() {
   echo "=== 一键打包 ==="
-  # 预热 electron-builder 的 Electron 下载缓存：
-  # electron-builder 用 Go 下载器把 100MB 拆成 8 个并发 Range 请求，国内网络常被限流/重置而卡在 retrying。
-  # 若用户已手动下载过对应版本的 zip（~/Downloads），直接放进缓存即可跳过下载。
-  local ELECTRON_VER ELECTRON_ARCH ELECTRON_ZIP
-  ELECTRON_VER="$(node -p "require('electron/package.json').version" 2>/dev/null || true)"
-  if [ -n "$ELECTRON_VER" ]; then
-    ELECTRON_ARCH="$(node -p "process.arch === 'arm64' ? 'arm64' : 'x64'")"
-    ELECTRON_ZIP="electron-v${ELECTRON_VER}-darwin-${ELECTRON_ARCH}.zip"
-    local CACHE_DIR="${HOME}/Library/Caches/electron"
-    if [ ! -f "${CACHE_DIR}/${ELECTRON_ZIP}" ]; then
-      for candidate in "${HOME}/Downloads/${ELECTRON_ZIP}" "${HOME}/下载/${ELECTRON_ZIP}"; do
-        if [ -f "$candidate" ]; then
-          mkdir -p "$CACHE_DIR"
-          cp "$candidate" "${CACHE_DIR}/${ELECTRON_ZIP}"
-          echo "--- 已预热 Electron 下载缓存: ${candidate} -> ${CACHE_DIR}/${ELECTRON_ZIP} ---"
-          break
-        fi
-      done
-    fi
-    if [ ! -f "${CACHE_DIR}/${ELECTRON_ZIP}" ]; then
-      echo "⚠️ 未找到 ${ELECTRON_ZIP} 缓存，electron-builder 将自行下载；若卡在 retrying，请手动下载该文件到 ${CACHE_DIR}/ 后重试。"
-    fi
-  fi
+  # electron-builder 的 Go 下载器默认把 100MB 拆成 8 个并发 Range 请求（parts=8），
+  # 国内网络常被 GitHub Release 限流/重置而卡在 retrying。两个官方开关从根上解决：
+  #   DISABLE_MULTIPART_DOWNLOADING=1 → 强制单连接（parts=1），实测 28s 完成；
+  #   ELECTRON_MIRROR → npmmirror 国内镜像，无需访问 GitHub。
+  export DISABLE_MULTIPART_DOWNLOADING=1
+  export ELECTRON_MIRROR="${ELECTRON_MIRROR:-https://npmmirror.com/mirrors/electron/}"
+  echo "--- Electron 下载：单连接 + ${ELECTRON_MIRROR} ---"
   echo "--- 1/2 构建 Python 后端（PyInstaller onedir）---"
   local PYI_PY="$PYTHON_VENV"
   if [ ! -x "$PYI_PY" ]; then
