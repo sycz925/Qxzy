@@ -32,7 +32,8 @@ const MARKET_COLORS = {
 }
 
 export default function RestrictedRelease() {
-  const [loading, setLoading] = useState(false)
+  // 挂载后立刻发起首屏请求：首帧就是 loading，避免先闪空表格/空态
+  const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
   const [year, setYear] = useState(dayjs().year())
   const [monthsData, setMonthsData] = useState([])

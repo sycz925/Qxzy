@@ -34,7 +34,8 @@ const klinePeriodForReason = (reason) => {
 function WatchlistAlertPage() {
   const navigate = useNavigate()
   const [data, setData] = useState([])
-  const [loading, setLoading] = useState(false)
+  // 挂载后立刻发起首屏请求：首帧就是 loading，避免先闪空表格/空态
+  const [loading, setLoading] = useState(true)
   const [total, setTotal] = useState(0)
   const location = useLocation()
   // 页码/每页条数放进 URL：点进个股再返回时仍停在第 N 页

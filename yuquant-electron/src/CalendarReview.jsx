@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { message, notification, DatePicker, ConfigProvider, Tooltip } from 'antd'
+import { message, notification, DatePicker, ConfigProvider, Tooltip, Spin } from 'antd'
 import { LikeFilled } from '@ant-design/icons'
 import zhCN from 'antd/locale/zh_CN'
 import 'dayjs/locale/zh-cn'
@@ -248,7 +248,8 @@ const WEEKDAYS = ['周一', '周二', '周三', '周四', '周五']
 function CalendarReview({ latestTradeDate }) {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [loading, setLoading] = useState(false)
+  // 首屏 / 切月都会立即拉取月度日历数据：首帧即加载态，避免整月格子先闪「无数据」
+  const [loading, setLoading] = useState(true)
   const [calendarData, setCalendarData] = useState({})
   // 月度状态（以当月最后一个有数据的交易日为准）：{ status: '红'|'蓝'|'绿'|'', date: 'YYYYMMDD' }
   const [monthStatus, setMonthStatus] = useState({ status: '', date: '' })
@@ -1285,14 +1286,16 @@ function CalendarReview({ latestTradeDate }) {
         ))}
       </div>
 
-      {/* 日历网格 */}
-      <div className="grid grid-cols-5 gap-[3px] sm:gap-1">
-        {calendarDays.map((item, index) => (
-          <div key={index} className="min-h-[72px] sm:h-[88px]">
-            {renderCellContent(item)}
-          </div>
-        ))}
-      </div>
+      {/* 日历网格（加载中加遮罩，避免先闪一屏灰色「无数据」格） */}
+      <Spin spinning={loading} tip="加载中...">
+        <div className="grid grid-cols-5 gap-[3px] sm:gap-1">
+          {calendarDays.map((item, index) => (
+            <div key={index} className="min-h-[72px] sm:h-[88px]">
+              {renderCellContent(item)}
+            </div>
+          ))}
+        </div>
+      </Spin>
 
       {/* 周AI总结 */}
       {weekStatus.length > 0 && (

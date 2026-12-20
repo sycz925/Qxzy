@@ -81,7 +81,8 @@ function MarketMonitor({ queryDate: propQueryDate }) {
   }, [cr5Data])
   const [indexConfig, setIndexConfig] = useState([])
   const [selectedIndex, setSelectedIndex] = useState('')
-  const [loading, setLoading] = useState(false)
+  // 首屏先进入加载态：initLoad 要先拿指数列表再算 CR5 趋势，期间不能闪「暂无数据」
+  const [loading, setLoading] = useState(true)
   const [loadingText, setLoadingText] = useState('加载中...')
   const [period, setPeriod] = useState('day')
   const [queryDate, setQueryDate] = useState(propQueryDate || null)
@@ -142,9 +143,14 @@ function MarketMonitor({ queryDate: propQueryDate }) {
       if (latest) {
         setLatestDate(latest)
       }
-      loadCr5Data(indices[0]?.code)
+      if (indices.length > 0) {
+        loadCr5Data(indices[0]?.code)
+      } else {
+        setLoading(false)
+      }
     } catch (e) {
       console.error('初始化加载失败:', e)
+      setLoading(false)
     }
   }
 

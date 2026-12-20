@@ -57,7 +57,8 @@ function AiAnalysis({ date }) {
   const generating = Boolean(aiTask)
   const taskMessage = aiTask?.current_stock_name || aiTask?.message || ''
   const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(false)
+  // 有日期即会自动发起 AI 分析读取：首帧就是加载态，避免先闪「暂无AI分析数据」
+  const [loading, setLoading] = useState(Boolean(date))
   const [error, setError] = useState(null)
   const [lastError, setLastError] = useState(null) // 上次失败的错误信息
   const [inputDataVisible, setInputDataVisible] = useState(false)
@@ -152,7 +153,8 @@ function AiAnalysis({ date }) {
     }
   }
 
-  if (loading || generating) {
+  // 还没拿到任何结果（含 date 刚由 undefined 变为最新交易日的那一帧）时统一走加载态
+  if (loading || generating || (date && !data && !error)) {
     return (
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 flex flex-col items-center justify-center">
         <Spin size="large" />

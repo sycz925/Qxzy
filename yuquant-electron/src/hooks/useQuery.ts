@@ -5,7 +5,10 @@
  * `useQuery({ queryKey, queryFn, staleTime })` 获取数据。桌面端进程没有 react-query，
  * 这里提供等价的请求生命周期：
  *   - queryKey 序列化变化时重新执行 queryFn；
- *   - 返回 { data, isFetching, error }，data 在未完成前保留上一次结果（与 react-query 一致）；
+ *   - 返回 { data, isFetching, error, status, isPending, isLoading, isError, isSuccess }；
+ *   - isLoading = isPending && isFetching（首次无数据且正在请求），对应 react-query v5 语义；
+ *     同一 queryKey 重新请求（invalidateQueries）时保留旧 data，此时 isFetching=true 而 isLoading=false；
+ *   - 切换 queryKey 时新 query 从自己的缓存取 data（无缓存则 pending），不沿用旧 key 的数据；
  *   - queryFn 抛错时记录 error（上游 WeeklyReviewPanel 等页面读取 error.response.data.detail）；
  *   - staleTime 内命中同 key 缓存时跳过重复请求（如强势板块 60s 缓存）；
  *   - staleTime 为空时每次 key 变化都请求最新数据（上游默认 staleTime=0 行为）。
@@ -64,9 +67,9 @@ export function useQuery(options: UseQueryOptions) {
   const seqRef = useRef(0)
   const [refreshSeq, setRefreshSeq] = useState(0)
 
-  const [state, setState] = useState<{ data: any; isFetching: boolean; error: any }>(() => {
+  const [state, setState] = useState<{ key: string; data: any; isFetching: boolean; error: any }>(() => {
     const cached = queryCache.get(key)
-    return { data: cached ? cached.data : undefined, isFetching: !!enabled && !cached, error: null }
+    return { key, data: cached ? cached.data : undefined, isFetching: !!enabled && !cached, error: null }
   })
 
   useEffect(() => {
@@ -82,29 +85,54 @@ export function useQuery(options: UseQueryOptions) {
 
   useEffect(() => {
     if (!enabled) {
-      setState(prev => ({ data: prev.data, isFetching: false, error: prev.error }))
+      setState(prev => prev.key === key
+        ? { ...prev, isFetching: false }
+        : { key, data: queryCache.get(key)?.data, isFetching: false, error: null })
       return
     }
     const cached = queryCache.get(key)
     if (cached && staleTime && Date.now() - cached.time < staleTime) {
-      setState({ data: cached.data, isFetching: false, error: null })
+      setState({ key, data: cached.data, isFetching: false, error: null })
       return
     }
     const seq = ++seqRef.current
-    setState(prev => ({ data: prev.data, isFetching: true, error: null }))
+    setState(prev => ({
+      key,
+      // 同 key 重新请求（invalidate / 依赖刷新）保留已有数据；换 key 时只认新 key 的缓存
+      data: prev.key === key ? prev.data : cached?.data,
+      isFetching: true,
+      error: null,
+    }))
     Promise.resolve()
       .then(() => fnRef.current())
       .then((res: any) => {
         if (seq !== seqRef.current) return
         queryCache.set(key, { data: res, time: Date.now() })
-        setState({ data: res, isFetching: false, error: null })
+        setState({ key, data: res, isFetching: false, error: null })
       })
       .catch((e: any) => {
-        if (seq === seqRef.current) setState(prev => ({ data: prev.data, isFetching: false, error: e }))
+        if (seq === seqRef.current) setState({ key, data: cached?.data, isFetching: false, error: e })
       })
   }, [key, enabled, staleTime, refreshSeq])
 
-  return { data: state.data, isFetching: state.isFetching, error: state.error }
+  // 渲染期即可读到新 key 的同步状态（effect 还没跑完时不把旧 key 的 data 当成新 key 的结果）
+  const sameKey = state.key === key
+  const cached = sameKey ? null : queryCache.get(key)
+  const data = sameKey ? state.data : cached?.data
+  const error = sameKey ? state.error : null
+  const isFetching = sameKey ? state.isFetching : (enabled && !cached)
+  const status: 'pending' | 'error' | 'success' = data !== undefined ? 'success' : error ? 'error' : 'pending'
+  const isPending = status === 'pending'
+  return {
+    data,
+    isFetching,
+    error,
+    status,
+    isPending,
+    isLoading: isPending && isFetching,
+    isError: status === 'error',
+    isSuccess: status === 'success',
+  }
 }
 
 export default useQuery

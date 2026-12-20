@@ -29,7 +29,8 @@ const ETFPage: React.FC = () => {
   const [items, setItems] = useState<any[]>([])
   const [total, setTotal] = useState(0)
   const [endDate, setEndDate] = useState('')
-  const [loading, setLoading] = useState(false)
+  // 挂载后立刻发起首屏请求：首帧就是 loading，避免先闪空表格/空态
+  const [loading, setLoading] = useState(true)
   const [rpsRed, setRpsRed] = useState<string | undefined>()
   const [minAmount, setMinAmount] = useState<string | undefined>()
   const [range, setRange] = useState<[string, string] | null>(null)

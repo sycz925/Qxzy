@@ -273,6 +273,8 @@ function IndustryMap() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [history, setHistory] = useState([])
+  // 首次进入先拉历史列表，命中后才加载第一个产业；期间不能先闪「点击右下角搜索图标」空态
+  const [historyLoading, setHistoryLoading] = useState(true)
   const [wizardOpen, setWizardOpen] = useState(false)
   const [wizardStep, setWizardStep] = useState(0)
   const [rpsRedOpen, setRpsRedOpen] = useState(false)
@@ -302,6 +304,7 @@ function IndustryMap() {
       .then(res => {
         const list = res?.data || []
         setHistory(list)
+        setHistoryLoading(false)
         const kwFromUrl = (searchParams.get('keyword') || '').trim()
         if (!kwFromUrl && list.length > 0) {
           const first = (list[0].keyword || '').trim()
@@ -312,7 +315,7 @@ function IndustryMap() {
           }
         }
       })
-      .catch(() => {})
+      .catch(() => { setHistoryLoading(false) })
   }, [])
 
   // 轮询 DeepSeek 时间窗口状态（用于禁用查询/更新按钮）
@@ -846,8 +849,13 @@ function IndustryMap() {
           </div>
         )}
 
+        {/* 首次加载历史列表 */}
+        {!loading && !error && !data && historyLoading && (
+          <div className="flex justify-center py-20"><Spin size="large" /></div>
+        )}
+
         {/* 初始空态 */}
-        {!loading && !error && !data && (
+        {!loading && !error && !data && !historyLoading && (
           <Empty description="点击右下角搜索图标，查询产业链上游/中游/下游生态图谱" />
         )}
       </Card>

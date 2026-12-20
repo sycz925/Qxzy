@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Card, Button, Tag, Alert, Progress, Typography, Steps, message, Tooltip } from 'antd'
+import { Card, Button, Tag, Alert, Progress, Typography, Steps, message, Tooltip, Spin } from 'antd'
 import {
   CloudSyncOutlined,
   CheckCircleOutlined,
@@ -178,6 +178,16 @@ function DataRecoveryPage({ status, onRefresh }) {
   const steps = task?.steps || []
   const finishedSteps = steps.filter((s) => s.status === 'completed' || s.status === 'failed').length
   const percent = steps.length > 0 ? Math.round((finishedSteps / steps.length) * 100) : 0
+
+  // 父级 dataGap 与本地 getStatus 都还没回来时先显示加载态，避免先闪一帧「数据完整」
+  if (!localStatus && !status) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 py-24">
+        <Spin size="large" />
+        <span className="text-sm text-gray-500">正在检查数据完整性...</span>
+      </div>
+    )
+  }
 
   const metrics = [
     { icon: DatabaseOutlined, label: '最后完整交易日', value: formatDate(gap.latest_complete_date), tone: 'text-gray-700' },

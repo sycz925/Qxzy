@@ -60,11 +60,12 @@ export default function MarketAnalysis({ initialDate }) {
   const navigate = useNavigate()
   const [date, setDate] = useState(initialDate ? dayjs(initialDate, 'YYYYMMDD') : null)
   const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(false)
+  // 挂载后立即拉取涨跌分布与气泡图：首帧即加载态，避免先闪空态
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   const [bubbleData, setBubbleData] = useState(null)
-  const [bubbleLoading, setBubbleLoading] = useState(false)
+  const [bubbleLoading, setBubbleLoading] = useState(true)
   const [bubbleError, setBubbleError] = useState(null)
 
   // RPS 周期状态 - 气泡图默认RPS20，分组默认RPS120

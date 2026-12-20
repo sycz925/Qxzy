@@ -89,7 +89,8 @@ function BroadBaseMonitor() {
   const [hiddenSeries, setHiddenSeries] = useState<string[]>([])
   const [range, setRange] = useState<any[]>([dayjs().subtract(1, 'year'), dayjs()])
   const [data, setData] = useState<any>(null)
-  const [loading, setLoading] = useState(false)
+  // 挂载后立刻发起首屏请求：首帧就是 loading，避免先闪空表格/空态
+  const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
   const [syncTask, setSyncTask] = useState<any>(null)
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)

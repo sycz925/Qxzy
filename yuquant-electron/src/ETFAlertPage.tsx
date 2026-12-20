@@ -51,7 +51,8 @@ const ETFAlertPage: React.FC = () => {
   const navigate = useNavigate()
   const { call } = usePython()
   const [data, setData] = useState<AlertRecord[]>([])
-  const [loading, setLoading] = useState(false)
+  // 挂载后立刻发起首屏请求：首帧就是 loading，避免先闪空表格/空态
+  const [loading, setLoading] = useState(true)
   const [total, setTotal] = useState(0)
   const location = useLocation()
   const { page, pageSize, setParam, onTableChange, pagination, searchParams } =

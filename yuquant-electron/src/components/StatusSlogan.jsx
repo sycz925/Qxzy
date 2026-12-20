@@ -104,7 +104,7 @@ export default function StatusSlogan({ className = '' }) {
   )
 
   return (
-    <Tooltip title={tip} placement="bottomRight" color="#111827">
+    <Tooltip title={tip} placement="bottomRight" color="#111827" trigger={['hover', 'click']}>
       <div
         className={`slogan-pill ${className}`}
         style={{

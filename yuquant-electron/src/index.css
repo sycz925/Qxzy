@@ -75,6 +75,8 @@ code {
   white-space: nowrap; user-select: none; backdrop-filter: blur(6px);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 1px 6px rgba(0,0,0,.18);
   transition: transform .18s ease, box-shadow .25s ease, filter .25s ease;
+  /* 徽标位于可拖拽的 .app-titlebar 内，但不是 button/link：不排除拖拽区的话悬停/点击事件会被窗口拖拽吞掉 */
+  -webkit-app-region: no-drag; cursor: pointer;
 }
 .slogan-pill:hover {
   transform: translateY(-1px); filter: brightness(1.1);
