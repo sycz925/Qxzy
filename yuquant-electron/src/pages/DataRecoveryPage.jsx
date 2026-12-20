@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Card, Button, Tag, Alert, Progress, Typography, Steps, message, Tooltip, Spin, DatePicker } from 'antd'
+import { Card, Button, Tag, Alert, Progress, Typography, Steps, message, Tooltip, Spin, DatePicker, Space } from 'antd'
 import dayjs from 'dayjs'
 import {
   CloudSyncOutlined,
@@ -18,6 +18,7 @@ import {
   ClockCircleOutlined,
   ThunderboltOutlined,
   InfoCircleOutlined,
+  PauseCircleOutlined,
 } from '@ant-design/icons'
 import { dataRecoveryApi } from '../api/dataRecoveryApi'
 import { taskApi } from '../api'
@@ -85,6 +86,7 @@ function DataRecoveryPage({ status, onRefresh }) {
   const [localStatus, setLocalStatus] = useState(null)
   const [importing, setImporting] = useState(false)
   const [range, setRange] = useState(null)
+  const [cancelling, setCancelling] = useState(false)
   const intervalRef = useRef(null)
 
   const handleImport = async () => {
@@ -181,6 +183,8 @@ function DataRecoveryPage({ status, onRefresh }) {
             }
           } else if (st?.status === 'failed') {
             message.error('数据恢复失败，请重试')
+          } else if (st?.status === 'cancelled') {
+            message.info('数据恢复任务已暂停，可稍后重新开始')
           }
         }
       } catch (e) { /* 静默 */ }
@@ -210,6 +214,24 @@ function DataRecoveryPage({ status, onRefresh }) {
       message.error('启动数据恢复失败，请稍后重试')
     } finally {
       setStarting(false)
+    }
+  }
+
+  // 暂停补全：走上游 sync.py cancel_task 语义（置 cancelled，工作线程下次检查时停止）
+  const cancelRecovery = async () => {
+    if (!taskId) return
+    setCancelling(true)
+    try {
+      const res = await taskApi.cancel(taskId)
+      if (res?.success) {
+        message.info(res.message || '已发送暂停请求')
+      } else {
+        message.warning(res?.message || '暂停失败')
+      }
+    } catch (e) {
+      message.error('暂停失败，请稍后重试')
+    } finally {
+      setCancelling(false)
     }
   }
 
@@ -378,18 +400,31 @@ function DataRecoveryPage({ status, onRefresh }) {
                   <div className="text-xs text-gray-500 mt-0.5">{missingCount > 0 ? '复用一键更新链路，补全指数 / 个股 / 板块 / ETF 缺失交易日' : '选择补全区间，补齐更早的历史交易日数据（最远 5 年）'}</div>
                 </div>
               </div>
-              <Button
-                type="primary"
-                size="large"
-                icon={<CloudSyncOutlined />}
-                loading={starting || running}
-                disabled={running}
-                onClick={startRecovery}
-                className="!rounded-lg !shadow-md min-h-[44px]"
-                style={{ backgroundColor: PRIMARY, borderColor: PRIMARY }}
-              >
-                {running ? '正在更新...' : missingCount > 0 ? theme.action : '补全区间数据'}
-              </Button>
+              <Space>
+                {running && (
+                  <Button
+                    size="large"
+                    icon={<PauseCircleOutlined />}
+                    loading={cancelling}
+                    onClick={cancelRecovery}
+                    className="!rounded-lg min-h-[44px]"
+                  >
+                    暂停任务
+                  </Button>
+                )}
+                <Button
+                  type="primary"
+                  size="large"
+                  icon={<CloudSyncOutlined />}
+                  loading={starting || running}
+                  disabled={running}
+                  onClick={startRecovery}
+                  className="!rounded-lg !shadow-md min-h-[44px]"
+                  style={{ backgroundColor: PRIMARY, borderColor: PRIMARY }}
+                >
+                  {running ? '正在更新...' : missingCount > 0 ? theme.action : '补全区间数据'}
+                </Button>
+              </Space>
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-gray-500">
@@ -409,12 +444,12 @@ function DataRecoveryPage({ status, onRefresh }) {
             {task && (
               <div className="mt-5 pt-5 border-t border-gray-100">
                 <div className="flex items-center justify-between mb-2">
-                  <Text strong>{task.name || '数据恢复'} · {task.status === 'completed' ? '已完成' : task.status === 'failed' ? '失败' : '进行中'}</Text>
+                  <Text strong>{task.name || '数据恢复'} · {task.status === 'completed' ? '已完成' : task.status === 'failed' ? '失败' : task.status === 'cancelled' ? '已暂停' : '进行中'}</Text>
                   <Text type="secondary" className="tabular-nums">{percent}%</Text>
                 </div>
                 <Progress
                   percent={percent}
-                  status={task.status === 'failed' ? 'exception' : task.status === 'completed' ? 'success' : 'active'}
+                  status={task.status === 'failed' ? 'exception' : task.status === 'completed' ? 'success' : task.status === 'cancelled' ? 'normal' : 'active'}
                   strokeColor={PRIMARY}
                 />
                 {task.status === 'failed' && task.message && (

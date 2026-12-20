@@ -36,6 +36,7 @@
     "etf:syncStart",
     "task:getStatus",
     "task:getRunning",
+    "task:cancel",
     "sync_all",
     "calculate_factors",
     "check_alerts",

@@ -95,6 +95,22 @@ def main():
     check('status=failed', s['status'] == 'failed')
     check('error 写入', s['error'] == 'pytdx 连接失败')
 
+    print('[6b] 取消任务（task:cancel RPC，照上游 api/sync.py cancel_task）')
+    from backend import JSONRPCServer
+    srv_c = JSONRPCServer()
+    tid_c = ts.create_task('取消测试', steps)
+    r = srv_c.task_cancel({'task_id': tid_c})
+    check('cancel 返回 success', r.get('success') is True, str(r))
+    check('cancel 后 status=cancelled', ts.get_status(tid_c)['status'] == 'cancelled')
+    check('is_cancelled 为真', ts.is_cancelled(tid_c) is True)
+    r2 = srv_c.task_cancel({'task_id': tid_c})
+    check('已取消任务再次 cancel 幂等（无需取消）',
+          r2.get('success') is True and '无需取消' in (r2.get('message') or ''), str(r2))
+    r3 = srv_c.task_cancel({'task_id': 'no-such-task'})
+    check('不存在的任务 → 任务不存在', r3.get('success') is False and r3.get('message') == '任务不存在', str(r3))
+    r4 = srv_c.task_cancel({})
+    check('缺 task_id → success False', r4.get('success') is False, str(r4))
+
     print('[7] ETF 后台任务初始化守卫（回归：曾因漏掉 init_servers 导致全失败）')
     import inspect
     import etf_sync_task

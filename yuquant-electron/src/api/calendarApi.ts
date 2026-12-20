@@ -96,6 +96,10 @@ export const taskApi = {
   // 全局任务中心：列出后端仍在运行的任务（切页面/刷新后接管进度）
   getRunning: (): Promise<CalendarResponse> =>
     electronApi.callPython('task:getRunning', {}),
+
+  // 取消运行中的任务（照搬上游 api/sync.py DELETE /api/sync/task/{task_id}）
+  cancel: (taskId: string): Promise<CalendarResponse> =>
+    electronApi.callPython('task:cancel', { task_id: taskId }),
 }
 
 // 市场复盘端点已统一在 ./marketReviewApi（本文件仅保留兼容 re-export）

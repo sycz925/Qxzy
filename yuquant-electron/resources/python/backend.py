@@ -124,6 +124,7 @@ class JSONRPCServer:
         self.register_method('etf:syncStart', self.etf_sync_start)
         self.register_method('task:getStatus', self.task_get_status)
         self.register_method('task:getRunning', self.task_get_running)
+        self.register_method('task:cancel', self.task_cancel)
         self.register_method('dataRecovery:getStatus', self.data_recovery_get_status)
         self.register_method('dataRecovery:recover', self.data_recovery_recover)
         self.register_method('dataRecovery:importData', self.data_recovery_import_data)
@@ -902,6 +903,28 @@ class JSONRPCServer:
 
     def task_get_running(self, params: Dict = None) -> Dict:
         return task_service_module.get_running()
+
+    def task_cancel(self, params: Dict = None) -> Dict:
+        """取消运行中的任务 —— 照搬上游 api/sync.py::cancel_task（DELETE /api/sync/task/{task_id}）。
+
+        任务已处于 completed/failed/cancelled 时无需取消；否则置为 cancelled，
+        工作线程在下次 is_cancelled 检查时停止（数据恢复「暂停」即走此接口）。
+        """
+        task_id = (params or {}).get('task_id')
+        if not task_id:
+            return {'success': False, 'message': '缺少 task_id'}
+        try:
+            st = task_service_module.get_status(task_id)
+            if not st or st.get('status') == 'not_found':
+                return {'success': False, 'message': '任务不存在'}
+            if st.get('status') in ('completed', 'failed', 'cancelled'):
+                return {'success': True, 'message': f"任务已处于 {st['status']} 状态，无需取消"}
+            from task_repository_adapter import get_task_repo
+            get_task_repo().cancel_task(task_id)
+            return {'success': True, 'message': '任务取消请求已发送，工作线程将在下次检查时停止'}
+        except Exception as e:
+            logger.error(f"取消任务失败: {e}")
+            return {'success': False, 'message': str(e)}
 
     # ============ 数据恢复（照搬上游 api/data_recovery.py + services/data_gap_service.py）============
     def data_recovery_get_status(self, params: Dict = None) -> Dict:
