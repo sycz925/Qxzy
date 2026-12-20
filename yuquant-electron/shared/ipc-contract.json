@@ -181,7 +181,8 @@
     "db:init"
   ],
   "eventChannels": [
-    "sync:progress"
+    "sync:progress",
+    "menu:navigate"
   ],
   "rendererApis": {
     "db": [

@@ -5,7 +5,7 @@ import {
   ArrowLeftOutlined, ArrowRightOutlined,
 } from '@ant-design/icons'
 import { Button, Tag, Tooltip, message, Spin, Empty, Table, Alert as AntdAlert } from 'antd'
-import { useElectronAPI } from './hooks/useElectronAPI'
+import { useElectronAPI, useIpcListener } from './hooks/useElectronAPI'
 import { useDashboardData, useDesktopStatus, type Alert } from './hooks/useDesktopData'
 import SettingsPage from './SettingsPage'
 import ETFPage from './ETFPage'
@@ -203,6 +203,15 @@ const MainLayout: React.FC = () => {
   const { healthy } = useDesktopStatus()
   const routeLocation = useLocation()
   const routeNavigate = useNavigate()
+
+  // 系统菜单「设置…」(⌘,) → 路由跳转到设置页；若当前在数据恢复页，则保持全屏（不显示侧栏）进入设置
+  useIpcListener('menu:navigate', (path: string) => {
+    if (path === '/settings') {
+      routeNavigate(path, { state: { fromRecovery: routeLocation.pathname === '/data-recovery' } })
+    } else {
+      routeNavigate(path)
+    }
+  })
 
   // 数据缺口检测（照搬上游 App.jsx checkDataGap + 60s 轮询）
   const checkDataGap = React.useCallback(() => {

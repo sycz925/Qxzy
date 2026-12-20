@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, shell, screen } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, shell, screen, Menu } from 'electron'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
 import { existsSync, mkdirSync, writeFileSync } from 'fs'
@@ -507,11 +507,117 @@ function createWindow() {
   })
 }
 
+// ============ 应用菜单（中文）与「关于」「设置」 ============
+// 注：macOS 菜单栏左上角的应用名取自运行中 app bundle 的 CFBundleName——开发运行（electron .）
+// 用的是 node_modules 里的 Electron.app，所以那里显示 Electron；打包后（productName 启行智研）即显示启行智研。
+// 「关于」面板的名字用 setAboutPanelOptions 显式指定，开发运行时也能显示启行智研。
+function openSettingsFromMenu(): void {
+  if (!mainWindow) createWindow()
+  if (!mainWindow) return
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+  mainWindow.webContents.send('menu:navigate', '/settings')
+}
+
+function setupApplicationMenu(): void {
+  const isMac = process.platform === 'darwin'
+  app.setAboutPanelOptions({
+    applicationName: '启行智研',
+    applicationVersion: app.getVersion(),
+    version: app.getVersion(),
+    credits: '启行智研 · A股量化桌面端',
+    copyright: `© ${new Date().getFullYear()} 启行智研`
+  })
+
+  const template: Electron.MenuItemConstructorOptions[] = [
+    ...(isMac
+      ? [{
+          label: '启行智研',
+          submenu: [
+            { label: '关于启行智研', role: 'about' },
+            { type: 'separator' },
+            { label: '设置…', accelerator: 'Command+,', click: () => openSettingsFromMenu() },
+            { type: 'separator' },
+            { label: '服务', role: 'services', submenu: [] },
+            { type: 'separator' },
+            { label: '隐藏启行智研', role: 'hide' },
+            { label: '隐藏其他', role: 'hideOthers' },
+            { label: '全部显示', role: 'unhide' },
+            { type: 'separator' },
+            { label: '退出启行智研', role: 'quit' }
+          ]
+        } satisfies Electron.MenuItemConstructorOptions]
+      : [{
+          label: '文件',
+          submenu: [
+            { label: '设置…', accelerator: 'CmdOrCtrl+,', click: () => openSettingsFromMenu() },
+            { type: 'separator' },
+            { label: '退出', role: 'quit' }
+          ]
+        } satisfies Electron.MenuItemConstructorOptions]),
+    ...(isMac
+      ? [{
+          label: '文件',
+          submenu: [{ label: '关闭窗口', role: 'close' }]
+        } satisfies Electron.MenuItemConstructorOptions]
+      : []),
+    {
+      label: '编辑',
+      submenu: [
+        { label: '撤销', role: 'undo' },
+        { label: '重做', role: 'redo' },
+        { type: 'separator' },
+        { label: '剪切', role: 'cut' },
+        { label: '复制', role: 'copy' },
+        { label: '粘贴', role: 'paste' },
+        ...(isMac ? [{ label: '粘贴并匹配样式', role: 'pasteAndMatchStyle' as const }] : []),
+        { label: '删除', role: 'delete' },
+        { type: 'separator' },
+        { label: '全选', role: 'selectAll' }
+      ]
+    },
+    {
+      label: '视图',
+      submenu: [
+        { label: '重新加载', role: 'reload' },
+        { label: '强制重新加载', role: 'forceReload' },
+        { label: '开发者工具', role: 'toggleDevTools' },
+        { type: 'separator' },
+        { label: '实际大小', role: 'resetZoom' },
+        { label: '放大', role: 'zoomIn' },
+        { label: '缩小', role: 'zoomOut' },
+        { type: 'separator' },
+        { label: '切换全屏', role: 'togglefullscreen' }
+      ]
+    },
+    {
+      label: '窗口',
+      submenu: [
+        { label: '最小化', role: 'minimize' },
+        { label: '缩放', role: 'zoom' },
+        ...(isMac
+          ? [{ type: 'separator' as const }, { label: '前置全部窗口', role: 'front' as const }]
+          : [{ label: '关闭窗口', role: 'close' as const }])
+      ]
+    },
+    {
+      label: '帮助',
+      submenu: [
+        { label: '关于启行智研', click: () => app.showAboutPanel() }
+      ]
+    }
+  ]
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+
+}
+
 // ============ 应用生命周期 ============
 // IPC 与窗口先就绪，Python 启动 + db:init 并行预热：首屏不再等待后端，首次 callPython 会自动等待同一个 backendBootPromise
 app.whenReady().then(() => {
   app.dock?.setIcon(getAppIconPath())
   setupIpcHandlers()
+  setupApplicationMenu()
   createWindow()
 
   ensureBackendBooted().catch((err: Error) => {

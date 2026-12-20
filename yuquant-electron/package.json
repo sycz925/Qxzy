@@ -12,7 +12,7 @@
     "check:mirror": "bash scripts/check-python-mirror.sh",
     "preview": "vite preview",
     "build:electron": "node scripts/build-electron.mjs",
-    "electron:dev": "npm run build:electron && concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
+    "electron:dev": "npm run build:electron && node scripts/patch-dev-electron-name.cjs && concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
     "electron:build": "npm run build && electron-builder"
   },
   "dependencies": {

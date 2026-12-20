@@ -166,12 +166,14 @@ cmd_run() {
     echo "构建产物缺失，先执行 build..."
     cmd_build
   fi
+  node scripts/patch-dev-electron-name.cjs 2>/dev/null || true
   echo "=== 启动 Electron ==="
   "$ELECTRON" .
 }
 
 cmd_dev() {
   echo "=== 开发模式（Vite 热更新）==="
+  node scripts/patch-dev-electron-name.cjs 2>/dev/null || true
   npm run build:electron
   # 后台启动 Vite
   npm run dev &

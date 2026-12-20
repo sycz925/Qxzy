@@ -45,7 +45,7 @@ check('非字符串被拒绝', policy.isAllowedPythonMethod(123) === false && po
 check('空串被拒绝', policy.isAllowedPythonMethod('') === false)
 
 // ---------- 2. 事件频道白名单（sync:progress 唯一） ----------
-check('eventChannels 契约内容', JSON.stringify(contract.eventChannels) === JSON.stringify(['sync:progress']), JSON.stringify(contract.eventChannels))
+check('eventChannels 契约内容', JSON.stringify(contract.eventChannels) === JSON.stringify(['sync:progress', 'menu:navigate']), JSON.stringify(contract.eventChannels))
 check('放行 sync:progress', policy.isAllowedEventChannel('sync:progress') === true)
 check('未知频道被拒绝', policy.isAllowedEventChannel('sync:other') === false && policy.isAllowedEventChannel('ready') === false)
 check('非字符串频道被拒绝', policy.isAllowedEventChannel(1) === false && policy.isAllowedEventChannel(undefined) === false)
