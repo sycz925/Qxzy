@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import {
   HomeOutlined, StockOutlined, AppstoreOutlined, FundOutlined, StarOutlined,
   WalletOutlined, TrophyOutlined, CalendarOutlined, ApartmentOutlined,
-  DatabaseOutlined, SearchOutlined, SyncOutlined,
+  SearchOutlined, SyncOutlined,
 } from '@ant-design/icons'
 
 interface SidebarItem {
@@ -37,10 +37,9 @@ const NAV_ITEMS: SidebarItem[] = [
   { to: '/industry-map', label: '产业地图', icon: <ApartmentOutlined /> },
 ]
 
-// 底部工具区：搜索（原在顶栏）+ 数据恢复；设置已移到顶栏
+// 底部工具区：仅搜索（导航入口）；设置已移到顶栏。数据恢复只在缺数据时由顶栏缺口提示/锁定跳转进入，不作为常驻入口。
 const FOOTER_ITEMS: SidebarItem[] = [
   { to: '/search', label: '搜索', icon: <SearchOutlined /> },
-  { to: '/data-recovery', label: '数据恢复', icon: <DatabaseOutlined /> },
 ]
 
 interface AppSidebarProps {
@@ -77,7 +76,7 @@ function SidebarLink({ item, active }: { item: SidebarItem; active: boolean }) {
 
 /**
  * 左侧主导航：固定 72px 的白底竖栏（图标 + 文字），位于蓝渐变顶栏下方。
- * 当前页：淡蓝底 + 蓝色文字 + 左侧 3px 指示条；底部固定「一键更新 / 搜索 / 数据恢复」。
+ * 当前页：淡蓝底 + 蓝色文字 + 左侧 3px 指示条。底部：「一键更新」是实心蓝色操作按钮，与上方的导航入口区分开；其下是「搜索」入口。
  */
 export default function AppSidebar({ onSyncClick, syncRunning }: AppSidebarProps) {
   const { pathname } = useLocation()
@@ -96,17 +95,17 @@ export default function AppSidebar({ onSyncClick, syncRunning }: AppSidebarProps
         ))}
       </nav>
       <div className="flex flex-col gap-0.5 border-t border-gray-100 px-1.5 py-1.5">
-        {/* 一键更新：由顶栏迁入侧栏底部，样式与导航项一致（蓝色主操作色），运行中禁用并旋转图标 */}
+        {/* 一键更新：是操作按钮而非导航入口 → 实心蓝底白字 + shadow（导航项为白底灰字）；运行中禁用并旋转图标 */}
         <button
           type="button"
           onClick={onSyncClick}
           disabled={syncRunning}
           title="同步数据 → 计算RPS/PE → 同步基础数据"
           aria-label={syncRunning ? '更新中' : '一键更新'}
-          className={`flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 ${
+          className={`flex w-full flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-semibold leading-none shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 focus-visible:ring-offset-1 ${
             syncRunning
-              ? 'cursor-not-allowed bg-blue-50/60 font-semibold text-blue-400'
-              : 'bg-blue-50 font-semibold text-blue-600 hover:bg-blue-100'
+              ? 'cursor-not-allowed bg-blue-400 text-white'
+              : 'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800'
           }`}
         >
           <span className="text-[18px] leading-none">
