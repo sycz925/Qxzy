@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Card, Button, Tag, Alert, Progress, Typography, Steps, message, Tooltip, Spin } from 'antd'
+import { Card, Button, Tag, Alert, Progress, Typography, Steps, message, Tooltip, Spin, DatePicker } from 'antd'
+import dayjs from 'dayjs'
 import {
   CloudSyncOutlined,
+  ImportOutlined,
   CheckCircleOutlined,
   CloseCircleOutlined,
   LockOutlined,
@@ -81,7 +83,28 @@ function DataRecoveryPage({ status, onRefresh }) {
   const [running, setRunning] = useState(false)
   const [starting, setStarting] = useState(false)
   const [localStatus, setLocalStatus] = useState(null)
+  const [importing, setImporting] = useState(false)
+  const [range, setRange] = useState(null)
   const intervalRef = useRef(null)
+
+  const handleImport = async () => {
+    try {
+      const filePath = await dataRecoveryApi.selectInitialDataFile()
+      if (!filePath) return
+      setImporting(true)
+      const res = await dataRecoveryApi.importData(filePath)
+      if (res?.success) {
+        message.success('初始数据导入成功，正在刷新状态')
+        await refreshStatus()
+      } else {
+        message.error(res?.message || '导入失败')
+      }
+    } catch (e) {
+      message.error(`导入失败：${e?.message || e}`)
+    } finally {
+      setImporting(false)
+    }
+  }
 
   const gap = localStatus || status || {}
   const missingDates = gap.missing_dates || []
@@ -89,6 +112,18 @@ function DataRecoveryPage({ status, onRefresh }) {
   const locked = !!gap.locked
   const details = gap.details || []
   const maxAllowed = gap.max_allowed ?? 2
+  // 首次使用：库无数据时引导导入初始数据文件（SQLite 裸文件）
+  const isEmpty = !gap.latest_complete_date && missingCount === 0
+
+  // 补全区间：默认最近缺失交易日 → 预期最新交易日；可手动拉长到 5 年前
+  const defaultStart = missingDates[0] || gap.latest_complete_date || null
+  const defaultEnd = gap.expected_latest_date || null
+  const defaultRange = defaultStart && defaultEnd ? [dayjs(defaultStart), dayjs(defaultEnd)] : null
+  const effectiveRange = range || defaultRange
+  const rangeDisabledDate = (current) => {
+    if (!current) return false
+    return current.isBefore(dayjs().subtract(5, 'year'), 'day') || current.isAfter(dayjs(), 'day')
+  }
 
   const stateKey = locked ? 'locked' : missingCount > 0 ? 'warning' : 'healthy'
   const theme = STATUS_THEME[stateKey]
@@ -158,7 +193,10 @@ function DataRecoveryPage({ status, onRefresh }) {
   const startRecovery = async () => {
     setStarting(true)
     try {
-      const res = await dataRecoveryApi.recover()
+      const res = await dataRecoveryApi.recover(
+        effectiveRange?.[0]?.format('YYYYMMDD'),
+        effectiveRange?.[1]?.format('YYYYMMDD'),
+      )
       if (!res?.success) {
         message.warning(res?.message || '启动数据恢复失败')
         await refreshStatus()
@@ -203,6 +241,33 @@ function DataRecoveryPage({ status, onRefresh }) {
 
   return (
     <div className="space-y-5">
+      {/* ===== 首次使用引导：导入初始数据文件 ===== */}
+      {isEmpty && (
+        <Card className="!rounded-xl shadow-sm border-blue-200 bg-blue-50/40">
+          <div className="flex items-start gap-3">
+            <div className="h-10 w-10 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0" aria-hidden="true">
+              <ImportOutlined className="text-xl" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-gray-800">首次使用：导入初始数据文件</div>
+              <div className="text-xs text-gray-500 mt-1 leading-relaxed">
+                当前数据库为空。请选择随安装包提供的 <code className="rounded bg-gray-100 px-1 py-0.5 font-mono">yuquant-initial-data.db</code> 初始数据文件（含近 2 年行情），导入后即可补全缺失数据并使用全部功能。
+              </div>
+              <Button
+                type="primary"
+                icon={<ImportOutlined />}
+                loading={importing}
+                onClick={handleImport}
+                className="!rounded-lg mt-3"
+                style={{ backgroundColor: PRIMARY, borderColor: PRIMARY }}
+              >
+                {importing ? '正在导入...' : '选择并导入初始数据文件'}
+              </Button>
+            </div>
+          </div>
+        </Card>
+      )}
+
       {/* ===== 页面标题与状态（顶部蓝色通栏由主壳 TopNav 统一提供） ===== */}
       <div className="flex flex-wrap items-center gap-2 md:gap-3">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-blue-600 text-white" aria-hidden="true">
@@ -301,7 +366,7 @@ function DataRecoveryPage({ status, onRefresh }) {
         )}
 
         {/* ===== 操作 ===== */}
-        {missingCount > 0 && (
+        {!isEmpty && (
           <Card className="!rounded-xl shadow-sm border-gray-200">
             <div className="flex items-center justify-between gap-4 flex-wrap">
               <div className="flex items-center gap-3">
@@ -309,8 +374,8 @@ function DataRecoveryPage({ status, onRefresh }) {
                   <ThunderboltOutlined className="text-xl" />
                 </div>
                 <div>
-                  <div className="font-semibold text-gray-800">完整更新缺失数据</div>
-                  <div className="text-xs text-gray-500 mt-0.5">复用一键更新链路，补全指数 / 个股 / 板块 / ETF 缺失交易日</div>
+                  <div className="font-semibold text-gray-800">{missingCount > 0 ? '完整更新缺失数据' : '补全历史数据'}</div>
+                  <div className="text-xs text-gray-500 mt-0.5">{missingCount > 0 ? '复用一键更新链路，补全指数 / 个股 / 板块 / ETF 缺失交易日' : '选择补全区间，补齐更早的历史交易日数据（最远 5 年）'}</div>
                 </div>
               </div>
               <Button
@@ -323,8 +388,22 @@ function DataRecoveryPage({ status, onRefresh }) {
                 className="!rounded-lg !shadow-md min-h-[44px]"
                 style={{ backgroundColor: PRIMARY, borderColor: PRIMARY }}
               >
-                {running ? '正在更新...' : theme.action}
+                {running ? '正在更新...' : missingCount > 0 ? theme.action : '补全区间数据'}
               </Button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+              <span className="font-medium text-gray-600">补全区间</span>
+              <DatePicker.RangePicker
+                size="small"
+                value={effectiveRange}
+                onChange={(v) => setRange(v)}
+                format="YYYY-MM-DD"
+                allowClear={false}
+                disabled={running || starting}
+                disabledDate={rangeDisabledDate}
+              />
+              <span>默认从最近缺失交易日到今天；最远可拉长到 5 年前</span>
             </div>
 
             {task && (

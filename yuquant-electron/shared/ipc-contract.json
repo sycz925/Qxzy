@@ -9,6 +9,7 @@
     "python:call",
     "dialog:selectFolder",
     "dialog:saveFile",
+    "dialog:selectFile",
     "app:getVersion",
     "app:getPath",
     "app:getResourcePath",
@@ -141,6 +142,7 @@
     "restricted:sync",
     "dataRecovery:getStatus",
     "dataRecovery:recover",
+    "dataRecovery:importData",
     "strategy:list",
     "strategy:detail",
     "strategy:rename",
@@ -196,7 +198,8 @@
     ],
     "dialog": [
       "selectFolder",
-      "saveFile"
+      "saveFile",
+      "selectFile"
     ],
     "app": [
       "getVersion",

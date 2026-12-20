@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, dialog, shell, screen, Menu } from 'electron'
-import { join } from 'path'
+import { join, dirname, resolve as resolvePath } from 'path'
 import { pathToFileURL } from 'url'
-import { existsSync, mkdirSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, writeFileSync, unlinkSync, renameSync } from 'fs'
 import { spawn, ChildProcess } from 'child_process'
 import { StringDecoder } from 'string_decoder'
 import {
@@ -51,7 +51,50 @@ interface PendingRequest {
 const pendingRequests = new Map<number, PendingRequest>()
 
 // ============ 路径工具 ============
+/**
+ * 便携数据目录：打包后放在应用旁（相对可执行文件），删除应用时数据一并可见可删。
+ * - macOS：process.execPath = *.app/Contents/MacOS/xxx，跳三级到 .app 同级目录，
+ *   不写进 bundle 内部（会破坏代码签名 / Gatekeeper）。
+ * - Windows/Linux：exe 同级目录。
+ * - 开发模式返回 null：继续用 userData，避免污染 node_modules/electron。
+ */
+function getPortableDataDir(): string | null {
+  if (!app.isPackaged) return null
+  const exeDir = dirname(process.execPath)
+  const parent = process.platform === 'darwin'
+    ? resolvePath(exeDir, '../../..')  // .app 同级
+    : exeDir
+  return join(parent, 'yuquant-data')
+}
+
+/** 便携目录必须可写；不可写（如 /Applications 无权限）时返回 null 以回退 userData */
+function isWritableDir(dir: string): boolean {
+  try {
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
+    const probe = join(dir, '.write-probe')
+    writeFileSync(probe, '')
+    unlinkSync(probe)
+    return true
+  } catch {
+    return false
+  }
+}
+
 function getAppDataPath(): string {
+  const portable = getPortableDataDir()
+  if (portable && isWritableDir(portable)) {
+    // 老库在 userData：首次切换时迁移过去（同盘 rename 瞬时；跨盘 copy 回退）
+    const legacyDb = join(app.getPath('userData'), 'yuquant-data', 'yuquant.db')
+    const portableDb = join(portable, 'yuquant.db')
+    if (!existsSync(portableDb) && existsSync(legacyDb)) {
+      try {
+        renameSync(legacyDb, portableDb)
+      } catch {
+        // 跨盘 rename 会失败，保留老库不动（用户仍可在设置里导入）
+      }
+    }
+    return portable
+  }
   const userData = app.getPath('userData')
   const appDataDir = join(userData, 'yuquant-data')
   if (!existsSync(appDataDir)) {
@@ -377,6 +420,17 @@ function setupIpcHandlers() {
       sanitizeSaveDialogOptions(options) as Electron.SaveDialogOptions
     )
     return result.filePath || null
+  })
+
+  // 导入初始数据文件（SQLite 裸文件）：单文件选择，限制为 .db
+  ipcHandle('dialog:selectFile', async (_e, options: unknown) => {
+    const opts = (options || {}) as { title?: string; filters?: { name: string; extensions: string[] }[] }
+    const result = await dialog.showOpenDialog(mainWindow!, {
+      title: opts.title || '选择文件',
+      properties: ['openFile'],
+      filters: opts.filters || [{ name: 'SQLite 数据库', extensions: ['db'] }]
+    })
+    return result.filePaths[0] || null
   })
 
   // 应用信息

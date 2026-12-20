@@ -126,5 +126,31 @@ const decoded = stringDecoder.write(splitBytes.subarray(0, cutAt)) + stringDecod
 check('StringDecoder 跨 chunk 解码还原「财税数字化」', decoded === splitWhole && !decoded.includes('\ufffd'))
 check('main.ts stdout 使用 StringDecoder（不再 data.toString）', mainSrc.includes("new StringDecoder('utf8')") && !mainSrc.includes('buffer += data.toString()'))
 
+// ---------- 9. 便携数据目录（应用旁）+ 首次导入（20261220） ----------
+// 打包后数据库放应用旁（相对 exe），删除应用即连带删除数据；不写进 .app bundle（避免破坏签名）。
+check('main.ts 有 getPortableDataDir 便携路径函数', mainSrc.includes('function getPortableDataDir()'))
+check('开发模式返回 null 回退 userData', mainSrc.includes('if (!app.isPackaged) return null'))
+check('macOS 跳三级到 .app 同级（避开 bundle 内部）', mainSrc.includes("resolvePath(exeDir, '../../..')"))
+check('便携目录做可写探测，不可写回退 userData', mainSrc.includes('isWritableDir(portable)') && mainSrc.includes('function isWritableDir'))
+check('老库从 userData 迁移到便携目录', mainSrc.includes('renameSync(legacyDb, portableDb)'))
+check('数据库路径取自 getAppDataPath', mainSrc.includes("join(getAppDataPath(), 'yuquant.db')"))
+// 相对路径基准点用 posix/win32 精确验证（跨平台语义，不受运行平台影响）
+const { posix: _posix, win32: _win32 } = require('path');
+function _portable(isPackaged, platform, execPath) {
+  if (!isPackaged) return null;
+  const p = platform === 'win32' ? _win32 : _posix;
+  const exeDir = p.dirname(execPath);
+  return p.join(platform === 'darwin' ? p.resolve(exeDir, '../../..') : exeDir, 'yuquant-data');
+}
+check('便携路径 macOS 基准点正确', _portable(true, 'darwin', '/Applications/启行智研.app/Contents/MacOS/启行智研') === '/Applications/yuquant-data')
+check('便携路径 Windows 基准点正确', _portable(true, 'win32', 'C:\\Program Files\\启行智研\\启行智研.exe') === 'C:\\Program Files\\启行智研\\yuquant-data')
+check('便携路径开发模式回退', _portable(false, 'darwin', '/x') === null)
+// 首次数据导入 RPC + 导出脚本
+check('契约含 dialog:selectFile', contract.ipcChannels.includes('dialog:selectFile'))
+check('契约含 dataRecovery:importData', contract.pythonMethods.includes('dataRecovery:importData'))
+check('backend 注册 dataRecovery:importData', require('fs').readFileSync('python/backend.py','utf8').includes("register_method('dataRecovery:importData'"))
+check('preload 暴露 dialog.selectFile', require('fs').readFileSync('electron/preload.ts','utf8').includes('selectFile:'))
+check('导入用 SQLite backup API 覆盖（不伪造）', require('fs').readFileSync('python/backend.py','utf8').includes('.backup(dst)'))
+
 console.log(`\n结果: ${pass} 通过, ${fail} 失败`)
 process.exit(fail ? 1 : 0)

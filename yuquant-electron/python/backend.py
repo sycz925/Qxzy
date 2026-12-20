@@ -126,6 +126,7 @@ class JSONRPCServer:
         self.register_method('task:getRunning', self.task_get_running)
         self.register_method('dataRecovery:getStatus', self.data_recovery_get_status)
         self.register_method('dataRecovery:recover', self.data_recovery_recover)
+        self.register_method('dataRecovery:importData', self.data_recovery_import_data)
         self.register_method('strategy:list', self.strategy_list)
         self.register_method('strategy:detail', self.strategy_detail)
         self.register_method('strategy:rename', self.strategy_rename)
@@ -911,21 +912,91 @@ class JSONRPCServer:
             logger.error(f"数据恢复状态查询失败: {e}")
             return {'success': False, 'message': str(e)}
 
+    def data_recovery_import_data(self, params: Dict = None) -> Dict:
+        """首次导入初始数据文件（SQLite 裸文件）到当前应用库。
+
+        params: {"file_path": "..."}。校验文件是有效 SQLite 且含业务表后，
+        用 SQLite backup API 覆盖当前库（保留当前库路径），随后重建连接。
+        这是 Electron 适配层能力，上游无对应端点（上游是 MongoDB 直连）。
+        """
+        import os
+        import sqlite3
+        file_path = (params or {}).get('file_path')
+        if not file_path:
+            return {'success': False, 'message': 'file_path 不能为空'}
+        file_path = os.path.abspath(os.path.expanduser(str(file_path)))
+        if not os.path.isfile(file_path):
+            return {'success': False, 'message': f'文件不存在: {file_path}'}
+        target = db_module.get_db_path()
+        if not target:
+            return {'success': False, 'message': '数据库未初始化，请先调用 db:init'}
+        if os.path.abspath(file_path) == os.path.abspath(target):
+            return {'success': False, 'message': '源文件就是当前数据库，无需导入'}
+        # 校验：源文件必须是有效 SQLite，且含核心业务表
+        try:
+            src = sqlite3.connect(f'file:{file_path}?mode=ro', uri=True)
+            names = {r[0] for r in src.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if 'stock_daily' not in names or 'stock_basics' not in names:
+                src.close()
+                return {'success': False, 'message': '不是有效的初始数据文件（缺少业务表）'}
+            src.close()
+        except sqlite3.Error as e:
+            return {'success': False, 'message': f'无法读取 SQLite 文件: {e}'}
+        # 覆盖当前库：先关闭本线程连接，backup 到目标，再重连
+        try:
+            local = getattr(db_module._local, 'conn', None)
+            if local is not None:
+                local.close()
+                db_module._local.conn = None
+            src = sqlite3.connect(f'file:{file_path}?mode=ro', uri=True)
+            dst = sqlite3.connect(target)
+            src.backup(dst)
+            dst.close()
+            src.close()
+            db_module.init_db(target)  # 重建连接 + 补齐表/索引
+            logger.info(f"[数据导入] 已导入初始数据: {file_path} -> {target}")
+            return {'success': True, 'message': '初始数据导入成功', 'path': target}
+        except Exception as e:
+            logger.error(f"[数据导入] 失败: {e}", exc_info=True)
+            # 尽力恢复连接
+            try:
+                db_module.init_db(target)
+            except Exception:
+                pass
+            return {'success': False, 'message': f'导入失败: {e}'}
+
     def data_recovery_recover(self, params: Dict = None) -> Dict:
         """POST /data-recovery/recover —— 照搬上游 api/data_recovery.py::start_recovery
 
         取消正在运行的任务 → 复用一键更新多日管线 execute_recovery()；
         无缺失交易日时返回 success=False（与上游一致，非 mock）。
+        桌面端扩展（用户要求）：可传 start_date / end_date（YYYYMMDD）指定补全区间，
+        默认最近缺失交易日 → 预期最新交易日，最远可拉长到 5 年前；缺省时与上游一致。
         """
         try:
             from task_repository_adapter import get_task_repo
             from orchestrators import get_one_click_orchestrator
+            p = params or {}
+            start_date = p.get('start_date') or None
+            end_date = p.get('end_date') or None
+            if start_date or end_date:
+                from list_pages import _norm_date
+                try:
+                    start_date = _norm_date(start_date) if start_date else None
+                    end_date = _norm_date(end_date) if end_date else None
+                except ValueError as e:
+                    return {'success': False, 'message': str(e), 'already_running': False}
+                if start_date and end_date and start_date > end_date:
+                    return {'success': False, 'message': '开始日期不能晚于结束日期', 'already_running': False}
             task_repo = get_task_repo()
             running = task_repo.get_running_task()
             if running:
                 task_repo.cancel_task(running['task_id'])
             orchestrator = get_one_click_orchestrator()
-            task_id = orchestrator.execute_recovery()
+            if start_date or end_date:
+                task_id = orchestrator.execute_recovery(start_date=start_date, end_date=end_date)
+            else:
+                task_id = orchestrator.execute_recovery()
             if not task_id:
                 return {'success': False, 'message': '当前没有需要恢复的交易日数据', 'already_running': False}
             return {'success': True, 'message': '数据恢复已启动', 'task_id': task_id, 'already_running': False}

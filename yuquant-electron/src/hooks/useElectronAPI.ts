@@ -14,6 +14,7 @@ export interface ElectronAPI {
   dialog: {
     selectFolder: () => Promise<string | null>
     saveFile: (options: any) => Promise<string | null>
+    selectFile: (options?: any) => Promise<string | null>
   }
   app: {
     getVersion: () => Promise<string>

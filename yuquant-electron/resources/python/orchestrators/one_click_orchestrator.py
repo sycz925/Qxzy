@@ -190,17 +190,46 @@ class OneClickUpdateOrchestrator(BaseOrchestrator):
         logger.info(f"[一键更新] 只更新最新交易日: {dates}")
         return self._create_task(dates, name='一键更新')
 
-    def execute_recovery(self) -> Optional[str]:
+    # 数据恢复可选区间：最远支持 5 年前（桌面端适配，用户明确要求可拉长补更早历史）
+    RECOVERY_MAX_YEARS = 5
+
+    def execute_recovery(self, start_date: Optional[str] = None,
+                         end_date: Optional[str] = None) -> Optional[str]:
         """
         数据恢复：完整更新所有缺失交易日的指数 / 个股 / 板块 / ETF 数据。
 
         复用一键更新的多日管线 ``_run(task_id, dates)``；若当前没有缺失日期则返回 None。
+        start_date / end_date（YYYYMMDD，可选）：指定补全区间时，区间内全部交易日
+        都纳入同步（用于从 5 年前补齐更早历史）；缺省时沿用上游「最近缺失交易日」语义。
         """
         from data_gap_service import (
             expected_latest_trade_date,
             missing_trade_dates,
         )
         from calendar_db import get_db
+
+        expected = expected_latest_trade_date()
+        if start_date or end_date:
+            from datetime import datetime, timedelta
+            from holidays import filter_workdays
+
+            end = end_date or expected
+            if end > expected:
+                end = expected
+            if start_date:
+                start = start_date
+            else:
+                start = (datetime.strptime(end, '%Y%m%d') - timedelta(days=365)).strftime('%Y%m%d')
+            earliest = (datetime.strptime(expected, '%Y%m%d')
+                        - timedelta(days=365 * self.RECOVERY_MAX_YEARS)).strftime('%Y%m%d')
+            if start < earliest:
+                start = earliest
+            dates = filter_workdays(start, end)
+            logger.info(f"[数据恢复] 指定区间 {start}~{end}，共 {len(dates)} 个交易日")
+            if not dates:
+                logger.info("[数据恢复] 指定区间内没有交易日")
+                return None
+            return self._create_task(dates, name='数据恢复')
 
         dates = list(missing_trade_dates())
         # 覆盖度回扫并入：缺失日期之外，最近交易日里覆盖不足的日期也一并补

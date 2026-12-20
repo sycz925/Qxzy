@@ -181,7 +181,7 @@ def run():
             pass
 
         # ---------- 第 6 组：recover 端点（经 mock 验证真实管线接线） ----------
-        from unittest.mock import patch, MagicMock
+        from unittest.mock import patch, MagicMock, call
         import backend as backend_module
 
         srv = backend_module.JSONRPCServer()
@@ -221,6 +221,84 @@ def run():
             rec3 = srv.data_recovery_recover({})
         mock_repo3.cancel_task.assert_called_once_with('old-task')
         check('recover 取消旧任务后启动', rec3['success'] is True and rec3.get('task_id') == 'task-recover-002', str(rec3))
+
+        # ---------- 第 7 组：补全区间选择（用户要求：默认最近缺失→今天，可拉长到 5 年前） ----------
+        from datetime import timedelta
+        import holidays as holidays_mod
+        import orchestrators.one_click_orchestrator as oco_mod
+
+        orch = oco_mod.OneClickUpdateOrchestrator()
+
+        # 7a 指定区间：区间内交易日全部进 dates，name='数据恢复'
+        captured = {}
+        def fake_create(dates, name='一键更新'):
+            captured['dates'] = list(dates)
+            captured['name'] = name
+            return 'task-range-001'
+
+        with patch.object(holidays_mod, 'filter_workdays', return_value=['20261201', '20261202', '20261203']
+                          ) as fw, patch.object(orch, '_create_task', side_effect=fake_create):
+            tid = orch.execute_recovery(start_date='20261201', end_date='20261203')
+        check('区间模式 task_id 返回', tid == 'task-range-001', str(tid))
+        check('区间模式 dates=filter_workdays 结果', captured.get('dates') == ['20261201', '20261202', '20261203'],
+              str(captured.get('dates')))
+        check('区间模式 name=数据恢复', captured.get('name') == '数据恢复', str(captured.get('name')))
+
+        # 7b 超过 5 年自动截断到 5 年前
+        with patch('data_gap_service.expected_latest_trade_date', return_value='20261214'), \
+             patch.object(holidays_mod, 'filter_workdays', side_effect=lambda s, e: ['20211215', '20261214']) as fw2, \
+             patch.object(orch, '_create_task', side_effect=fake_create):
+            orch.execute_recovery(start_date='20180101', end_date='20261214')
+        sent_start = fw2.call_args[0][0]
+        expect_start = (datetime(2026, 12, 14) - timedelta(days=365 * 5)).strftime('%Y%m%d')
+        check('区间起点早于5年→截断到5年前', sent_start == expect_start, f'{sent_start} vs {expect_start}')
+
+        # 7c end 超过 expected → 截到 expected
+        with patch('data_gap_service.expected_latest_trade_date', return_value='20261214'), \
+             patch.object(holidays_mod, 'filter_workdays', side_effect=lambda s, e: []) as fw3, \
+             patch.object(orch, '_create_task', side_effect=fake_create):
+            orch.execute_recovery(start_date='20261201', end_date='20261231')
+        check('区间终点超过 expected→截到 expected', fw3.call_args[0][1] == '20261214',
+              str(fw3.call_args))
+
+        # 7d 区间倒置 → filter_workdays 空 → 返回 None 且不建任务
+        with patch('data_gap_service.expected_latest_trade_date', return_value='20261214'), \
+             patch.object(holidays_mod, 'filter_workdays', return_value=[]), \
+             patch.object(orch, '_create_task') as c7d:
+            r7d = orch.execute_recovery(start_date='20261210', end_date='20261201')
+        check('倒置区间返回 None', r7d is None, str(r7d))
+        check('倒置区间不建任务', c7d.call_count == 0, str(c7d.call_count))
+
+        # 7e backend 传 start_date/end_date → 调 execute_recovery(start_date=..., end_date=...)
+        mock_repo4 = MagicMock()
+        mock_repo4.get_running_task.return_value = None
+        mock_orch4 = MagicMock()
+        mock_orch4.execute_recovery.return_value = 'task-range-002'
+        with patch('task_repository_adapter.get_task_repo', return_value=mock_repo4), \
+             patch('orchestrators.get_one_click_orchestrator', return_value=mock_orch4):
+            rec4 = srv.data_recovery_recover({'start_date': '2026-12-01', 'end_date': '2026-12-03'})
+        check('backend 区间 recover success', rec4['success'] is True, str(rec4))
+        check('backend 日期规范化 YYYY-MM-DD→YYYYMMDD',
+              mock_orch4.execute_recovery.call_args == call(start_date='20261201', end_date='20261203'),
+              str(mock_orch4.execute_recovery.call_args))
+
+        # 7f 非法日期 → success=False 且不调 orchestrator
+        mock_orch5 = MagicMock()
+        with patch('task_repository_adapter.get_task_repo', return_value=mock_repo4), \
+             patch('orchestrators.get_one_click_orchestrator', return_value=mock_orch5):
+            rec5 = srv.data_recovery_recover({'start_date': 'not-a-date'})
+        check('非法日期 success=False', rec5['success'] is False, str(rec5))
+        check('非法日期不调 orchestrator', mock_orch5.execute_recovery.call_count == 0,
+              str(mock_orch5.execute_recovery.call_count))
+
+        # 7g start > end → 拒绝
+        mock_orch6 = MagicMock()
+        with patch('task_repository_adapter.get_task_repo', return_value=mock_repo4), \
+             patch('orchestrators.get_one_click_orchestrator', return_value=mock_orch6):
+            rec6 = srv.data_recovery_recover({'start_date': '20261210', 'end_date': '20261201'})
+        check('start>end 拒绝', rec6['success'] is False and '开始日期' in rec6['message'], str(rec6))
+        check('start>end 不调 orchestrator', mock_orch6.execute_recovery.call_count == 0,
+              str(mock_orch6.execute_recovery.call_count))
 
     finally:
         db_module._db_path = None

@@ -27,6 +27,7 @@ interface ElectronAPI {
   dialog: {
     selectFolder: () => Promise<string | null>
     saveFile: (options: any) => Promise<string | null>
+    selectFile: (options?: any) => Promise<string | null>
   }
   // 应用信息
   app: {
@@ -60,6 +61,7 @@ const electronAPI: ElectronAPI = {
   dialog: {
     selectFolder: () => ipcRenderer.invoke('dialog:selectFolder'),
     saveFile: (options) => ipcRenderer.invoke('dialog:saveFile', options),
+    selectFile: (options) => ipcRenderer.invoke('dialog:selectFile', options),
   },
   app: {
     getVersion: () => ipcRenderer.invoke('app:getVersion'),

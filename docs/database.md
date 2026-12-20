@@ -5,12 +5,20 @@
 数据库是单个 SQLite 文件，由 Electron 主进程定位后传给 Python 侧车：
 
 ```text
-app.getPath('userData')/yuquant-data/yuquant.db
+<应用数据目录>/yuquant-data/yuquant.db
 ```
 
-- macOS 开发模式：`~/Library/Application Support/yuquant-electron/yuquant-data/yuquant.db`
-- macOS 打包版：通常为 `~/Library/Application Support/YuQuant/yuquant-data/yuquant.db`（显示名为“启行智研”，数据目录沿用旧名以兼容已有数据）
-- 其他平台以 Electron `app.getPath('userData')` 的实际值为准。
+**应用数据目录按"便携模式"解析**（`electron/main.ts::getPortableDataDir`）：
+
+- **开发模式**（未打包）：继续用 `app.getPath('userData')/yuquant-data/`，避免污染 `node_modules/electron`。
+  - macOS：`~/Library/Application Support/yuquant-electron/yuquant-data/yuquant.db`
+- **打包版**：数据目录放到**应用旁**（相对可执行文件），删除应用时数据一并可见可删：
+  - macOS：`.app` 同级目录（如 `/Applications/yuquant-data/yuquant.db`）——跳到 bundle 外以免破坏代码签名；
+  - Windows：exe 同级目录（如 `C:\Program Files\启行智研\yuquant-data\yuquant.db`）。
+  - 便携目录不可写时（如 macOS 装在无写权限的 `/Applications`、或 Windows 无管理员权限），自动回退到 `app.getPath('userData')`。
+- 首次启动时若便携目录无库而旧的 userData 目录有库，会自动迁移过去。
+
+**首次导入初始数据**：新安装是空库，数据恢复页会引导导入随安装包提供的精简数据文件（近 2 年行情，SQLite 裸文件）；通过 `dataRecovery:importData` 用 SQLite backup API 覆盖当前库，随后 `db:init` 重建连接。导出脚本见 `yuquant-electron/scripts/export_initial_data.py`。
 
 数据库使用 WAL 模式。备份或迁移数据时建议先退出应用，再复制数据库文件（以及同目录可能存在的 `-wal`/`-shm` 文件），或使用 SQLite 的备份接口。
 
