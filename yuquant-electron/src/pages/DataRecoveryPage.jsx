@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { Card, Button, Tag, Alert, Progress, Typography, Steps, message, Tooltip } from 'antd'
 import {
   CloudSyncOutlined,
-  SettingOutlined,
   CheckCircleOutlined,
   CloseCircleOutlined,
   LockOutlined,
@@ -20,7 +19,6 @@ import {
 } from '@ant-design/icons'
 import { dataRecoveryApi } from '../api/dataRecoveryApi'
 import { taskApi } from '../api'
-import { IS_MAC } from '../hooks/useAppHistory'
 
 const { Text } = Typography
 
@@ -43,13 +41,10 @@ const STEP_STATUS = {
 }
 
 // 三态主题：类名写成完整字面量，保证 Tailwind JIT 能扫描到。
-// 横幅沿用主壳顶栏的蓝渐变（from-blue-600 to-blue-800），灰底白卡片 + 蓝色主操作；
-// 三态只在状态徽章/指标图标上表达颜色（rose=锁定、amber=缺口、blue=完整），不更换整幅横幅底色。
-// 对比度：蓝底纯白文字 >= 4.5:1；状态徽章用白色实底 + 深色字，避免半透明白底上白字对比度不足。
+// 顶部蓝渐变通栏由主壳 TopNav 统一提供；三态只在状态徽章/指标图标上表达颜色（rose=锁定、amber=缺口、blue=完整）。
 const STATUS_THEME = {
   locked: {
-    hero: 'bg-gradient-to-r from-blue-600 to-blue-800',
-    badge: 'bg-white text-rose-700',
+    badge: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200',
     tone: 'text-rose-600',
     icon: LockOutlined,
     label: '系统已锁定',
@@ -57,8 +52,7 @@ const STATUS_THEME = {
     action: '立即恢复',
   },
   warning: {
-    hero: 'bg-gradient-to-r from-blue-600 to-blue-800',
-    badge: 'bg-white text-amber-700',
+    badge: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200',
     tone: 'text-amber-600',
     icon: UnlockOutlined,
     label: '数据有缺口',
@@ -66,8 +60,7 @@ const STATUS_THEME = {
     action: '补全数据',
   },
   healthy: {
-    hero: 'bg-gradient-to-r from-blue-600 to-blue-800',
-    badge: 'bg-white text-blue-700',
+    badge: 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200',
     tone: 'text-blue-600',
     icon: CheckCircleOutlined,
     label: '数据完整',
@@ -199,41 +192,24 @@ function DataRecoveryPage({ status, onRefresh }) {
     : missingDates.map((d) => ({ date: d, m: null }))
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* ===== 顶部状态横幅（与主壳顶栏同高、同蓝渐变的通栏工具条） ===== */}
-      <div className={`app-titlebar relative overflow-hidden ${theme.hero} text-white shadow-lg`}>
-        <div className={`relative w-full flex h-12 items-center justify-between gap-2 sm:h-14 md:h-16 ${IS_MAC ? 'pl-[84px] pr-3 md:pr-4' : 'px-3 md:px-4'}`}>
-          <div className="flex min-w-0 items-center gap-2 md:gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-white/10 ring-1 ring-inset ring-white/35" aria-hidden="true">
-              <CloudSyncOutlined className="text-base" />
-            </span>
-            <span className="shrink-0 whitespace-nowrap text-[15px] font-semibold tracking-wide md:text-base">数据恢复中心</span>
-            <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${theme.badge}`}>
-              <StatusIcon /> {theme.label}
-            </span>
-            <span className="hidden min-w-0 truncate text-xs text-white/75 lg:inline">{theme.hint}</span>
-            {missingCount > 0 && (
-              <span className="hidden shrink-0 items-center rounded-md bg-white/15 px-2 py-0.5 text-xs font-medium tabular-nums sm:inline-flex">
-                缺 {missingCount} 天 · 阈值 {maxAllowed} 天{locked ? ' · 已锁定' : ''}
-              </span>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <Button
-              type="text"
-              size="small"
-              icon={<SettingOutlined />}
-              onClick={() => navigate('/settings', { state: { fromRecovery: true } })}
-              className="!text-white/90 hover:!bg-white/15 hover:!text-white transition-colors duration-200"
-              aria-label="打开设置"
-            >
-              设置
-            </Button>
-          </div>
-        </div>
+    <div className="space-y-5">
+      {/* ===== 页面标题与状态（顶部蓝色通栏由主壳 TopNav 统一提供） ===== */}
+      <div className="flex flex-wrap items-center gap-2 md:gap-3">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-blue-600 text-white" aria-hidden="true">
+          <CloudSyncOutlined className="text-base" />
+        </span>
+        <h2 className="shrink-0 text-lg font-semibold text-gray-800">数据恢复中心</h2>
+        <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${theme.badge}`}>
+          <StatusIcon /> {theme.label}
+        </span>
+        <span className="hidden min-w-0 truncate text-xs text-gray-500 lg:inline">{theme.hint}</span>
+        {missingCount > 0 && (
+          <span className="hidden shrink-0 items-center rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 tabular-nums sm:inline-flex">
+            缺 {missingCount} 天 · 阈值 {maxAllowed} 天{locked ? ' · 已锁定' : ''}
+          </span>
+        )}
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
         {/* ===== 关键指标 ===== */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {metrics.map((m) => {
@@ -378,7 +354,6 @@ function DataRecoveryPage({ status, onRefresh }) {
           <InfoCircleOutlined aria-hidden="true" />
           系统其它功能缺失 {maxAllowed} 个及以上交易日完整数据时会自动锁定，补全后自动恢复
         </div>
-      </div>
     </div>
   )
 }

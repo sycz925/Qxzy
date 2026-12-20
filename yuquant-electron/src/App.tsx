@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Routes, Route, Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
-  SearchOutlined, SyncOutlined, WarningOutlined,
+  SettingOutlined, WarningOutlined,
   ArrowLeftOutlined, ArrowRightOutlined,
 } from '@ant-design/icons'
 import { Button, Tag, Tooltip, message, Spin, Empty, Table, Alert as AntdAlert } from 'antd'
@@ -49,12 +49,11 @@ const HEADER_ICON_BTN =
 const HEADER_FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80'
 
 const TopNav: React.FC<{
-  onSyncClick: () => void
-  syncRunning: boolean
   healthy: boolean
   dataGap?: { locked?: boolean; missing_count?: number } | null
-}> = ({ onSyncClick, syncRunning, healthy, dataGap }) => {
+}> = ({ healthy, dataGap }) => {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const { canGoBack, canGoForward, goBack, goForward } = useAppHistory()
   const backTip = IS_MAC ? '返回上一页（⌘[）' : '返回上一页（Alt+←）'
   const forwardTip = IS_MAC ? '前进（⌘]）' : '前进（Alt+→）'
@@ -94,7 +93,7 @@ const TopNav: React.FC<{
             </Link>
           </div>
 
-          {/* 右侧：数据缺口 + slogan + 搜索 + 任务指示 + 一键更新 + 在线状态（设置已移入左侧栏底部） */}
+          {/* 右侧：数据缺口 + slogan + 设置 + 任务指示 + 在线状态（搜索、一键更新已移入左侧栏） */}
           <div className="flex shrink-0 items-center gap-1 md:gap-1.5">
             {/* 数据缺口：缺失天数入口（照搬上游 App.jsx：locked 或 missing_count>0 时显示） */}
             {(dataGap?.missing_count ?? 0) > 0 && (
@@ -110,31 +109,24 @@ const TopNav: React.FC<{
             <span className="hidden lg:inline-flex">
               <StatusSlogan />
             </span>
-            <Tooltip title="搜索">
+            {/* 设置：统一放在顶栏（slogan → 设置 → 任务指示）；从数据恢复页进入时沿用之前的全屏无侧栏设置页 */}
+            <Tooltip title="管理指数、个股和板块">
               <Button
                 type="text"
-                aria-label="搜索"
-                icon={<SearchOutlined />}
-                onClick={() => navigate('/search')}
+                aria-label="设置"
+                icon={<SettingOutlined />}
+                onClick={() => {
+                  if (pathname === '/settings') return
+                  navigate('/settings', { state: pathname === '/data-recovery' ? { fromRecovery: true } : undefined })
+                }}
                 className="text-white/80 hover:!text-white hover:!bg-white/10"
                 size="small"
-              />
+              >
+                <span className="hidden md:inline">设置</span>
+              </Button>
             </Tooltip>
             {/* 全局任务指示器（切页面不中断） */}
             <TaskIndicator />
-            <Tooltip title="同步数据 → 计算RPS/PE → 同步基础数据">
-              <Button
-                type="primary"
-                icon={<SyncOutlined />}
-                loading={syncRunning}
-                disabled={syncRunning}
-                onClick={onSyncClick}
-                className="!bg-white/20 !border-white/30 hover:!bg-white/30 !px-2 sm:!px-4"
-                size="small"
-              >
-                <span className="hidden md:inline">{syncRunning ? '更新中...' : '一键更新'}</span>
-              </Button>
-            </Tooltip>
             <div
               role="status"
               aria-label={healthy ? '后端在线' : '后端离线'}
@@ -224,11 +216,9 @@ const MainLayout: React.FC = () => {
 
   // 数据缺口锁定逻辑（完全照搬上游 App.jsx :77-81）
   const dataLocked = !!dataGap?.locked
-  const onRecoveryPage = routeLocation.pathname === '/data-recovery'
-  // 从数据恢复页点「设置」进入时保持全屏：不显示顶栏与左侧栏（与锁定态的设置页一致），由设置页内返回按钮回恢复页
+  // 从数据恢复页点顶栏「设置」进入时保持全屏：不显示左侧栏（顶栏统一为 TopNav）
   const recoverySettings =
     routeLocation.pathname === '/settings' && !!(routeLocation.state as { fromRecovery?: boolean } | null)?.fromRecovery
-  const chromeHidden = dataLocked || onRecoveryPage || recoverySettings
 
   // 最新交易日（照搬上游 App.jsx：health 返回 latest_trade_date；桌面走 calendar:latestTradeDate）
   useEffect(() => {
@@ -254,23 +244,17 @@ const MainLayout: React.FC = () => {
     } finally { setSyncRunning(false) }
   }
 
-  // 左侧导航：数据恢复页 / 锁定态隐藏整个外框；复盘详情页不保留侧栏（内容更宽）
+  // 左侧导航：复盘详情页不保留侧栏（内容更宽）；从数据恢复页进入设置页时也不显示侧栏
   const onReviewDetail = routeLocation.pathname.startsWith('/review/')
-  const showSidebar = !chromeHidden && !onReviewDetail
-  const hideTopPad = chromeHidden && routeLocation.pathname !== '/settings'
-  const isRecoveryPage = routeLocation.pathname === '/data-recovery'
+  const showSidebar = !onReviewDetail && !recoverySettings
 
   return (
     <div className={`min-h-screen bg-gray-50${showSidebar ? ' with-sidebar' : ''}`}>
-      {!chromeHidden && (
-        <TopNav onSyncClick={handleSync} syncRunning={syncRunning} healthy={healthy} dataGap={dataGap} />
-      )}
-      {showSidebar && <AppSidebar />}
-      {/* 外框隐藏后仍保留一条透明拖拽区，窗口可以拖拽移动（红绿灯由系统绘制）；数据恢复页自带同款顶栏，拖拽区由横幅承担 */}
-      {chromeHidden && !isRecoveryPage && <div className="app-titlebar fixed inset-x-0 top-0 z-50 h-8" aria-hidden="true" />}
+      {/* 所有页面共用同一顶栏（含数据恢复页与设置页） */}
+      <TopNav healthy={healthy} dataGap={dataGap} />
+      {showSidebar && <AppSidebar onSyncClick={handleSync} syncRunning={syncRunning} />}
       <div className={showSidebar ? 'pl-[72px]' : ''}>
-      {/* 数据恢复页的通栏横幅与主壳顶栏同高同色，需要全宽铺满；其它页保持 max-w-7xl 居中 */}
-      <main className={isRecoveryPage ? 'w-full pb-12 md:pb-14' : `max-w-7xl mx-auto px-2 sm:px-3 md:px-4 pb-12 md:pb-14${hideTopPad ? '' : ' pt-14 sm:pt-16 md:pt-20'}`}>
+      <main className="max-w-7xl mx-auto px-2 sm:px-3 md:px-4 pb-12 md:pb-14 pt-14 sm:pt-16 md:pt-20">
         {/* 数据缺口锁定：设置页提示 + 其它页强制跳转恢复页（照搬上游 App.jsx :253-262） */}
         {dataLocked && routeLocation.pathname === '/settings' && (
           <AntdAlert
