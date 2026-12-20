@@ -127,11 +127,11 @@ GUI 冒烟测试需要在有图形界面的本机运行：
 ./run.sh package
 ```
 
-- 配置位于 [electron-builder.yml](electron-builder.yml)：`appId: com.yuquant.desktop`、`productName: 启行智研`。
+- 配置位于 [electron-builder.cjs](electron-builder.cjs)：`appId: com.yuquant.desktop`，`productName` / `copyright` 等品牌信息从 [shared/app-brand.json](shared/app-brand.json) 读取。
 - 打包前请先确认 `npm run build` 与 `./run.sh test` 通过。
 - `./run.sh package` 先用 `python/backend.spec` 以 PyInstaller **onedir** 方式构建 Python 后端（产物 `resources/python-dist/backend/backend(.exe)`，约 90MB），再由 electron-builder 经 `extraResources` 放到安装包的 `Resources/python-bin/`；开发模式使用 `resources/python/.venv/bin/python` 运行 `resources/python/backend.py`。
 - 打包使用 `python/requirements.lock` 对应的环境（含 PyInstaller）；`resources/python` 的源码副本会排除 `.venv` / `__pycache__` / `*.pyc` 且不进 asar。
-- 需先 `resources/python/.venv/bin/python -m pip install -r python/requirements.lock`；`electron-builder.yml` 的 mac entitlements 与 nsis include 位于 `build/`。
+- 需先 `resources/python/.venv/bin/python -m pip install -r python/requirements.lock`；`electron-builder.cjs` 的 mac entitlements 与 nsis include 位于 `build/`。
 
 ## 目录结构
 
@@ -155,16 +155,17 @@ yuquant-electron/
 ├── public/icon.png          # 启动页与 favicon 使用的图标副本
 ├── design/icon-source.jpg   # 品牌图标源稿
 ├── shared/ipc-contract.json # IPC 契约
+├── shared/app-brand.json    # 品牌唯一真源：应用名/简称/副标题/关于面板/版权
 ├── scripts/                 # 构建、边界检查、图标生成、数据导入
 ├── tests/                   # 自动化测试与对拍
 ├── run.sh                   # 一键开发/测试/打包脚本
-├── electron-builder.yml     # 打包配置
+├── electron-builder.cjs     # 打包配置（品牌信息读 shared/app-brand.json）
 └── package.json
 ```
 
 ## 品牌与图标
 
-- 应用显示名固定为“启行智研”；包名 `yuquant-electron`、`appId: com.yuquant.desktop` 与用户数据目录沿用原值，避免已有数据失效。
+- 应用显示名、"关于"面板信息（名称/副标题/版权）、顶栏与启动屏的品牌文字统一在 [shared/app-brand.json](shared/app-brand.json) 配置，改这一个文件即可；主进程菜单、打包配置、Vite 注入的开发/生产 HTML 都从这里读取。包名 `yuquant-electron`、`appId: com.yuquant.desktop` 与用户数据目录沿用原值，避免已有数据失效。
 - 图标源稿为 `design/icon-source.jpg`（红底白色“研”）。脚本只做高质量重绘（圆角、渐变、柔和投影、透明安全边距），不改字形与品牌文字。
 - 重新生成图标：`python3 scripts/generate-icon.py`（需要 Pillow、numpy 与 macOS `iconutil`）。
 - 产物：`resources/icon.png`（1024）、`resources/icon.icns`、`resources/icon.ico`、`public/icon.png`，以及预览 `docs/assets/icon-preview.png`。

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>启行智研 - A股量化桌面端</title>
+    <title>__APP_NAME__ - __APP_TAGLINE__</title>
     <link rel="icon" type="image/png" href="./icon.png" />
     <style>
       /* 开屏动画（首屏）：在 JS 包解析前即可绘制，React 首次渲染后由 src/main.tsx 淡出移除 */
@@ -77,9 +77,9 @@
   </head>
   <body>
     <!-- 简约开屏动画：React 挂载后的下一帧开始淡出（见 src/main.tsx） -->
-    <div id="boot-splash" role="status" aria-label="正在启动启行智研">
+    <div id="boot-splash" role="status" aria-label="正在启动__APP_NAME__">
       <img class="boot-splash__logo" src="./icon.png" alt="" width="72" height="72" />
-      <div class="boot-splash__name">启行智研</div>
+      <div class="boot-splash__name">__APP_NAME__</div>
       <div class="boot-splash__bar"><i></i></div>
     </div>
     <div id="root"></div>

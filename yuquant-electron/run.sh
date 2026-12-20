@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 启行智研 一键脚本集
+# 应用一键脚本集（显示名见 shared/app-brand.json）
 # 用法: ./run.sh <命令>
 set -e
 
@@ -9,8 +9,10 @@ ELECTRON="./node_modules/.bin/electron"
 PYTHON_VENV="resources/python/.venv/bin/python"
 
 usage() {
-  cat <<'EOF'
-启行智研 一键脚本
+  local app_name
+  app_name="$(node -p "require('./shared/app-brand.json').name" 2>/dev/null || printf '应用')"
+  cat <<EOF
+${app_name} 一键脚本
 
 用法: ./run.sh <命令>
 

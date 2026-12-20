@@ -2,17 +2,17 @@
 /**
  * 开发运行（electron .）时，macOS 菜单栏 / 关于面板里的应用名取自 Electron.app 的 Info.plist，
  * 而 npm 安装的 Electron 自带的名字就是 "Electron"。此脚本把 node_modules 里 Electron.app 的
- * CFBundleName / CFBundleDisplayName 改为「启行智研」，并重做 ad-hoc 签名（改 plist 会使原签名失效）。
+ * CFBundleName / CFBundleDisplayName 改为 shared/app-brand.json 里的 name，并重做 ad-hoc 签名（改 plist 会使原签名失效）。
  *
  * - 仅在 macOS 开发环境生效；打包版由 electron-builder 的 productName 决定，不需要此脚本。
- * - 幂等：名字已经是「启行智研」时直接跳过，不重复签名。
+ * - 幂等：名字已经是品牌文件里的名字时直接跳过，不重复签名。
  * - 重新 npm install 后名字会被还原，run.sh run / dev 与 npm run electron:dev 会自动再次执行。
  */
 const { execFileSync } = require('node:child_process')
 const { existsSync } = require('node:fs')
 const path = require('node:path')
 
-const APP_NAME = '启行智研'
+const { name: APP_NAME } = require(path.join(__dirname, '..', 'shared', 'app-brand.json'))
 
 function main() {
   if (process.platform !== 'darwin') return

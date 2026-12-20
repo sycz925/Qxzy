@@ -11,10 +11,12 @@ import {
   resolveResourcePath,
   sanitizeSaveDialogOptions
 } from './ipc-policy'
+// 品牌信息唯一真源：关于面板、系统菜单、应用名、打包配置都从这里读取
+import brand from '../shared/app-brand.json'
 
-// 品牌显示名称为“启行智研”。内部包名、appId 与用户数据目录继续沿用原值，
+// 品牌显示名称取自 shared/app-brand.json。内部包名、appId 与用户数据目录继续沿用原值，
 // 避免改名后已有数据库被新目录“藏起来”。
-app.setName('启行智研')
+app.setName(brand.name)
 const legacyUserDataDir = join(app.getPath('appData'), app.isPackaged ? 'YuQuant' : 'yuquant-electron')
 if (!existsSync(legacyUserDataDir)) mkdirSync(legacyUserDataDir, { recursive: true })
 app.setPath('userData', legacyUserDataDir)
@@ -509,8 +511,8 @@ function createWindow() {
 
 // ============ 应用菜单（中文）与「关于」「设置」 ============
 // 注：macOS 菜单栏左上角的应用名取自运行中 app bundle 的 CFBundleName——开发运行（electron .）
-// 用的是 node_modules 里的 Electron.app，所以那里显示 Electron；打包后（productName 启行智研）即显示启行智研。
-// 「关于」面板的名字用 setAboutPanelOptions 显式指定，开发运行时也能显示启行智研。
+// 用的是 node_modules 里的 Electron.app，所以那里显示 Electron；打包后（productName 取品牌文件）即显示品牌名。
+// 「关于」面板的名字用 setAboutPanelOptions 显式指定，开发运行时也能显示品牌名。
 function openSettingsFromMenu(): void {
   if (!mainWindow) createWindow()
   if (!mainWindow) return
@@ -522,30 +524,31 @@ function openSettingsFromMenu(): void {
 
 function setupApplicationMenu(): void {
   const isMac = process.platform === 'darwin'
+  const appName = brand.name
   app.setAboutPanelOptions({
-    applicationName: '启行智研',
+    applicationName: appName,
     applicationVersion: app.getVersion(),
     version: app.getVersion(),
-    credits: '启行智研 · A股量化桌面端',
-    copyright: `© ${new Date().getFullYear()} 启行智研`
+    credits: brand.credits,
+    copyright: brand.copyright
   })
 
   const template: Electron.MenuItemConstructorOptions[] = [
     ...(isMac
       ? [{
-          label: '启行智研',
+          label: appName,
           submenu: [
-            { label: '关于启行智研', role: 'about' },
+            { label: `关于${appName}`, role: 'about' },
             { type: 'separator' },
             { label: '设置…', accelerator: 'Command+,', click: () => openSettingsFromMenu() },
             { type: 'separator' },
             { label: '服务', role: 'services', submenu: [] },
             { type: 'separator' },
-            { label: '隐藏启行智研', role: 'hide' },
+            { label: `隐藏${appName}`, role: 'hide' },
             { label: '隐藏其他', role: 'hideOthers' },
             { label: '全部显示', role: 'unhide' },
             { type: 'separator' },
-            { label: '退出启行智研', role: 'quit' }
+            { label: `退出${appName}`, role: 'quit' }
           ]
         } satisfies Electron.MenuItemConstructorOptions]
       : [{
@@ -604,7 +607,7 @@ function setupApplicationMenu(): void {
     {
       label: '帮助',
       submenu: [
-        { label: '关于启行智研', click: () => app.showAboutPanel() }
+        { label: `关于${appName}`, click: () => app.showAboutPanel() }
       ]
     }
   ]

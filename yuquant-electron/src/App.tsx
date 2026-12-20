@@ -6,6 +6,7 @@ import {
 } from '@ant-design/icons'
 import { Button, Tag, Tooltip, message, Spin, Empty, Table, Alert as AntdAlert } from 'antd'
 import { useElectronAPI, useIpcListener } from './hooks/useElectronAPI'
+import brand from '../shared/app-brand.json'
 import { useDashboardData, useDesktopStatus, type Alert } from './hooks/useDesktopData'
 import SettingsPage from './SettingsPage'
 import ETFPage from './ETFPage'
@@ -79,8 +80,8 @@ const TopNav: React.FC<{
             </div>
             <Link
               to={dataGap?.locked ? '/data-recovery' : '/'}
-              aria-label="启行智研首页"
-              title="启行智研"
+              aria-label={`${brand.name}首页`}
+              title={brand.name}
               className={`flex shrink-0 items-center rounded-md px-1 py-1 transition-opacity hover:opacity-90 ${HEADER_FOCUS}`}
             >
               <span
@@ -88,7 +89,7 @@ const TopNav: React.FC<{
                 className="flex h-8 select-none items-center justify-center rounded-[10px] bg-white/10 px-2.5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] ring-1 ring-inset ring-white/35"
                 style={{ fontFamily: '"Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif' }}
               >
-                <span className="text-[15px] font-bold leading-none tracking-[0.06em]">启研</span>
+                <span className="text-[15px] font-bold leading-none tracking-[0.06em]">{brand.shortName}</span>
               </span>
             </Link>
           </div>
@@ -154,7 +155,7 @@ const Dashboard: React.FC = () => {
     <div>
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-bold">系统概览</h2>
-        <Tag color="red" className="text-xs">启行智研</Tag>
+        <Tag color="red" className="text-xs">{brand.name}</Tag>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-4">
         {[
