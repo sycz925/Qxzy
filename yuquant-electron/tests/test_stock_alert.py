@@ -230,6 +230,28 @@ def test_backfill():
     check('backfill 幂等（新增 0）', res.get('new_alerts') == 0, str(res))
 
 
+
+def test_alert_time_output():
+    """回归：预警 created_at 输出为 UTC naive ISO（上游格式），前端 `v + 'Z'` 不再 Invalid Date。"""
+    print('\n[5] created_at 输出格式（上游 UTC naive ISO）')
+    from backend import _alert_time_to_utc_naive, _normalize_alert_times
+    check('带 +08:00 偏移 → 折算为 UTC naive',
+          _alert_time_to_utc_naive('2026-12-21T20:37:58.773430+08:00') == '2026-12-21T12:37:58.773430',
+          _alert_time_to_utc_naive('2026-12-21T20:37:58.773430+08:00'))
+    check('Z 结尾 → 去时区',
+          _alert_time_to_utc_naive('2026-12-21T12:37:58Z') == '2026-12-21T12:37:58',
+          _alert_time_to_utc_naive('2026-12-21T12:37:58Z'))
+    check('naive 原样（上游历史数据口径 UTC）',
+          _alert_time_to_utc_naive('2019-05-06T07:00:00') == '2019-05-06T07:00:00')
+    check('空值/None 原样', _alert_time_to_utc_naive(None) is None and _alert_time_to_utc_naive('') == '')
+    res = _normalize_alert_times({'items': [{'created_at': '2026-12-21T20:37:58+08:00'}, {'code': 'x'}]})
+    check('_normalize_alert_times 改写 items.created_at',
+          res['items'][0]['created_at'] == '2026-12-21T12:37:58' and 'created_at' not in res['items'][1],
+          str(res))
+    out = _alert_time_to_utc_naive('2026-12-21T20:37:58+08:00')
+    check('输出串无时区后缀（前端拼 Z 可解析）', out.endswith('Z') is False and '+' not in out, out)
+
+
 def main():
     tmpdir = ROOT / 'tmp' / 'stock-alert-test'
     if tmpdir.exists():
@@ -245,6 +267,7 @@ def main():
     test_get_alerts_filters()
     test_recheck_then_recent()
     test_backfill()
+    test_alert_time_output()
     print(f'\n结果: {PASS} 通过, {FAIL} 失败')
     return 0 if FAIL == 0 else 1
 

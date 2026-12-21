@@ -11,7 +11,7 @@ import math
 import logging
 import threading
 from typing import Any, Dict, List, Optional
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 # JSON-RPC 协议输出专用句柄：stdout 只允许协议帧（整行 + flush + 单写者锁）
 _PROTOCOL_OUT = sys.stdout
@@ -93,6 +93,34 @@ def _f(val):
         return f
     except (ValueError, TypeError):
         return None
+
+
+def _alert_time_to_utc_naive(value):
+    """桌面适配：预警 created_at 以 ISO 文本存储，新写入记录带 +08:00 偏移；
+    上游 Mongo 的 datetime 是 UTC naive，FastAPI 序列化为无时区 ISO 串，前端用
+    `new Date(v + 'Z')` 解析。输出前统一折算为 UTC naive ISO，保持与上游 API 契约一致
+    （否则带偏移的串再拼 Z 会得到 Invalid Date）。"""
+    if not isinstance(value, str) or not value.strip():
+        return value
+    s = value.strip()
+    if s.endswith('Z') or s.endswith('z'):
+        s = s[:-1] + '+00:00'
+    try:
+        dt = datetime.fromisoformat(s)
+    except ValueError:
+        return value
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt.isoformat()
+
+
+def _normalize_alert_times(result):
+    """把预警列表返回的 items[].created_at 归一化为上游格式（UTC naive ISO）。"""
+    if isinstance(result, dict) and isinstance(result.get('items'), list):
+        for it in result['items']:
+            if isinstance(it, dict) and 'created_at' in it:
+                it['created_at'] = _alert_time_to_utc_naive(it['created_at'])
+    return result
 
 
 # ============ JSON-RPC 通信 ============
@@ -765,7 +793,7 @@ class JSONRPCServer:
         return watchlist_data_module.rpc_backfill_alerts(params or {})
 
     def watchlist_get_alerts(self, params: Dict = None) -> Dict:
-        return watchlist_data_module.rpc_get_alerts(params or {})
+        return _normalize_alert_times(watchlist_data_module.rpc_get_alerts(params or {}))
 
     # ============ 持仓风控（照搬上游 tag 1.0.1 api/position.py）============
     def position_settings(self, params: Dict = None) -> Dict:
@@ -841,11 +869,11 @@ class JSONRPCServer:
         """ETF 预警记录（照搬上游 GET /etf/alerts + ene_alert.get_alerts）"""
         p = params or {}
         try:
-            return etf_alert_module.get_alerts(
+            return _normalize_alert_times(etf_alert_module.get_alerts(
                 start_date=p.get('start_date'), end_date=p.get('end_date'),
                 page=int(p.get('page') or 1),
                 page_size=int(p.get('page_size') or 50),
-                category=p.get('category') or None)
+                category=p.get('category') or None))
         except ValueError as e:
             return {'success': False, 'message': str(e), 'items': [], 'total': 0}
 
@@ -855,9 +883,9 @@ class JSONRPCServer:
         try:
             page = int(p.get('page') or 1)
             page_size = int(p.get('page_size') or 50)
-            return stock_alert_module.get_alerts(
+            return _normalize_alert_times(stock_alert_module.get_alerts(
                 p.get('start_date'), p.get('end_date'), page, page_size,
-                p.get('category') or None)
+                p.get('category') or None))
         except ValueError as e:
             return {'success': False, 'message': str(e), 'items': [], 'total': 0}
 

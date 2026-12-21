@@ -96,6 +96,9 @@ function PositionPage() {
     queryFn: () => positionApi.getList({ account_id: accountId }),
     enabled: !!accountId,
   })
+  // 进入页面时先等账户列表就绪，随后才由 useEffect 选中账户并触发持仓查询；
+  // 这两段间隙持仓查询处于 enabled:false，isFetching 为 false，表格会先闪空态。
+  const listLoading = accountsLoading || !accountId || isFetching
 
   // 仅在切换账户时把最新快照写回库里（供顶部红点使用）；进入页面（含自动选中主账户/上次账户）不自动刷新
   const prevAccountIdRef = useRef(null)
@@ -822,7 +825,7 @@ function PositionPage() {
                 dataSource={active}
                 columns={activeColumns}
                 rowKey="position_id"
-                loading={isFetching}
+                loading={listLoading}
                 size="small"
                 scroll={{ x: 1840 }}
                 pagination={{ defaultPageSize: 20, showSizeChanger: true, showTotal: (t) => `共 ${t} 笔` }}
@@ -841,7 +844,7 @@ function PositionPage() {
                 dataSource={closed}
                 columns={closedColumns}
                 rowKey="position_id"
-                loading={isFetching}
+                loading={listLoading}
                 size="small"
                 scroll={{ x: 1380 }}
                 pagination={{ defaultPageSize: 20, showSizeChanger: true, showTotal: (t) => `共 ${t} 笔` }}
