@@ -7,7 +7,7 @@
 - app/data/task_repository（桌面适配为 sync_tasks 表）
 - app/data/deepseek_analyst 的 get_deepseek_analyst / is_deepseek_available（桌面只读 env + system_config）
 - app/server/services/market_sectors.is_full_score_rps
-- app/server/services/strategy_service.match_strategies_for_dates（桌面暂未移植 → 返回 {}）
+- app/server/services/strategy_service.match_strategies_for_dates（委托桌面 strategy_service，已移植）
 """
 
 import logging
@@ -332,12 +332,9 @@ def is_full_score_rps(rps_10: Any, rps_20: Any, rps_50: Any,
 
 
 def match_strategies_for_dates(dates: List[str]) -> Dict[str, List[Any]]:
-    """桌面暂未移植「策略推荐」（依赖上游 strategy_service / ETF 轮动数据）。
-
-    返回空映射：日历页该列显示为空。已在 docs/parity/projects-calendar-parity.md
-    与 SOURCE_MAP.md 登记为「待同步」。
-    """
-    return {}
+    """照搬上游 get_calendar_repo 调用点：委托桌面已移植的 strategy_service.match_strategies_for_dates。"""
+    from strategy_service import match_strategies_for_dates as _impl
+    return _impl(dates)
 
 
 def get_index_tdx_status_map(code: str, dates: List[str], **kwargs) -> Dict[str, str]:
@@ -428,13 +425,10 @@ def call_deepseek(date_str: str, market_data: Dict):
     return _impl(date_str, market_data)
 
 
-class _MonthlyRecalcOrchestrator:
-    def execute(self, year: int, month: int) -> str:
-        raise NotImplementedError('桌面端暂未移植：月度重算编排依赖大盘研判预计算（待同步）')
-
-
-def get_monthly_recalc_orchestrator() -> _MonthlyRecalcOrchestrator:
-    return _MonthlyRecalcOrchestrator()
+def get_monthly_recalc_orchestrator():
+    """照搬上游 app/server/orchestrators.get_monthly_recalc_orchestrator（桌面已移植）。"""
+    from orchestrators import get_monthly_recalc_orchestrator as _impl
+    return _impl()
 
 
 # ========== 系统配置仓储（照搬上游 get_system_config_repo；桌面最小实现见 position_repository.SystemConfigRepository）==========

@@ -20,7 +20,7 @@ ${app_name} 一键脚本
   dev        开发模式（启动 Vite 热更新 + Electron）
   build      完整构建（类型检查 + 前端打包 + 主进程编译）
   run        构建后运行 Electron（直接加载 dist，无需 Vite）
-  test       全部测试（IPC 契约 + IPC 安全策略 + 后端 + PyTdX/日历/Schema + 设置页 + ETF列表语义 + ETF筛选真实库 + ETF预警真实库 + 任务中心 + 行情数据RPC真实库对拍 + 列表页后端 + 首页日历复盘后端 + 股票预警引擎 + 市场监控/分析后端 + 自选股关注列表 + 强势股票 + 数据恢复状态检测 + 一键更新同步链路回归 + 批量预取加速 + 策略回测 + 产业地图 + 六步更新管线 + 乐咕乐股 Token/PE + Python桥接 + ETF 因子数据级对拍 + 数据维护对拍 + 渲染纯逻辑，共 1013 项）
+  test       全部测试（IPC 契约 + IPC 安全策略 + 后端 + PyTdX/日历/Schema + 设置页 + ETF列表语义 + ETF筛选真实库 + ETF预警真实库 + 任务中心 + 行情数据RPC真实库对拍 + 列表页后端 + 首页日历复盘后端 + 股票预警引擎 + 市场监控/分析后端 + 自选股关注列表 + 强势股票 + 数据恢复状态检测 + 一键更新同步链路回归 + 批量预取加速 + 策略回测 + 产业地图 + 六步更新管线 + 乐咕乐股 Token/PE + Python桥接 + ETF 因子数据级对拍 + 数据维护对拍 + 渲染纯逻辑，共 1025 项）
   package    一键打包成桌面安装包（macOS dmg / Windows nsis / Linux AppImage；单连接+国内镜像下载 Electron）
   clean      清理构建产物
   doctor     环境自检（Node/Electron/Python/依赖完整性）

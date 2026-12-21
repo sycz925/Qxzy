@@ -1042,9 +1042,9 @@ def rpc_tasks_running(params):
 
 
 def rpc_recalculate_month(params):
-    """桌面端暂未移植：上游 recalculate_month_api 依赖大盘研判预计算（待同步）。"""
-    return {'success': False,
-            'message': '桌面端暂未移植：月度重算依赖大盘研判预计算（待同步）'}
+    """照搬上游 recalculate_month_api（calendar.py）：启动月度重算任务（orchestrators 已移植）。"""
+    p = params or {}
+    return recalculate_month_api(year=_i(p, 'year'), month=_i(p, 'month'))
 
 
 def rpc_fill_ai_analysis(params):
@@ -1121,6 +1121,10 @@ def rpc_market_review_ai_analysis(params):
 
 
 def rpc_one_click_recalculate_date(params):
-    """桌面端暂未移植：上游 POST /one-click-update/recalculate-date 依赖大盘研判预计算（待同步）。"""
-    return {'success': False,
-            'message': '桌面端暂未移植：单日重算依赖大盘研判预计算（待同步）'}
+    """照搬上游 POST /one-click-update/recalculate-date：委托 one_click_update_api.rpc_recalculate_date。
+
+    注：backend 的 oneClickUpdate:recalculateDate 已直接路由到 one_click_update_api；
+    此包装保留给 calendar_data 旧调用点，语义一致。
+    """
+    from one_click_update_api import rpc_recalculate_date as _impl
+    return _impl(params or {})

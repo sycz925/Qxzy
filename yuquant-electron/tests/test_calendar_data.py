@@ -182,12 +182,32 @@ def run():
     check('顶层 datetime 仍是 ISO 字符串', cdb._value_in(_dt_in) == '2026-12-20T13:27:52.870123', cdb._value_in(_dt_in))
     check('嵌套 datetime 读回为同形 dict', cdb._value_out(_raw) == {'snapshot': {'update_time': '2026-12-20T13:27:52.870123'}}, cdb._value_out(_raw))
 
-    print('[8] 未移植端点显式失败（不伪造成功）')
-    r = cd.rpc_recalculate_month({'year': 2026, 'month': 12})
-    check('recalculateMonth success False + message', r['success'] is False and '暂未移植' in r['message'], r)
+    print('[8] 重算 / 策略匹配接线（委托真实实现，不伪造成功）')
+    import unittest.mock as _mock
+    import orchestrators as _orch
+    import strategy_service as _ss
+    import one_click_update_api as _ocu
+    check('get_monthly_recalc_orchestrator 返回真实编排器',
+          isinstance(cr.get_monthly_recalc_orchestrator(), _orch.MonthlyRecalcOrchestrator),
+          type(cr.get_monthly_recalc_orchestrator()).__name__)
+    with _mock.patch.object(cd, 'recalculate_month_api',
+                            return_value={'success': True, 'task_id': 'stub-m', 'message': 'ok'}) as _rm:
+        r = cd.rpc_recalculate_month({'year': 2026, 'month': 12})
+    check('recalculateMonth RPC 透传 (year, month) 到 recalculate_month_api',
+          r == {'success': True, 'task_id': 'stub-m', 'message': 'ok'}
+          and _rm.call_args.kwargs == {'year': 2026, 'month': 12}, (r, _rm.call_args))
+    with _mock.patch.object(_ocu, 'rpc_recalculate_date',
+                            return_value={'success': True, 'message': 'ok'}) as _od:
+        r = cd.rpc_one_click_recalculate_date({'target_date': '20261208'})
+    check('rpc_one_click_recalculate_date 委托 one_click_update_api.rpc_recalculate_date',
+          r == {'success': True, 'message': 'ok'} and _od.call_args[0] == ({'target_date': '20261208'},), (r, _od.call_args))
+    with _mock.patch.object(_ss, 'match_strategies_for_dates',
+                            return_value={'20261208': [{'label': '策略Buy', 'name': 'Stub'}]}) as _sm:
+        r = cr.match_strategies_for_dates(['20261208'])
+    check('match_strategies_for_dates 委托 strategy_service（不再恒返 {}）',
+          r == {'20261208': [{'label': '策略Buy', 'name': 'Stub'}]} and _sm.call_args[0] == (['20261208'],), r)
     # fillAiAnalysis 已随六步管线补齐而真实可用（market_data_service/market_ai 已移植）；
     # 用桩验证 rpc 入口参数透传与返回值原样透传，不启动真实后台任务（避免污染夹具库）。
-    import unittest.mock as _mock
     stub = {'success': True, 'task_id': 'stub-task', 'message': '2026年12月AI分析补全任务已启动'}
     with _mock.patch.object(cd, 'fill_ai_analysis_api', return_value=stub) as _fill:
         r = cd.rpc_fill_ai_analysis({'year': 2026, 'month': 12})

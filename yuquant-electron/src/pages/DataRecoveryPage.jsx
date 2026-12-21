@@ -46,6 +46,15 @@ const STEP_STATUS = {
 // 三态主题：类名写成完整字面量，保证 Tailwind JIT 能扫描到。
 // 顶部蓝渐变通栏由主壳 TopNav 统一提供；三态只在状态徽章/指标图标上表达颜色（rose=锁定、amber=缺口、blue=完整）。
 const STATUS_THEME = {
+  // 空库（从未初始化）：不是「数据缺失超阈值」，而是还没有导入初始数据
+  empty: {
+    badge: 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200',
+    tone: 'text-blue-600',
+    icon: ImportOutlined,
+    label: '尚未导入数据',
+    hint: '当前数据库为空，请先导入随安装包提供的初始数据文件',
+    action: '导入初始数据',
+  },
   locked: {
     badge: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200',
     tone: 'text-rose-600',
@@ -127,7 +136,7 @@ function DataRecoveryPage({ status, onRefresh }) {
     return current.isBefore(dayjs().subtract(5, 'year'), 'day') || current.isAfter(dayjs(), 'day')
   }
 
-  const stateKey = locked ? 'locked' : missingCount > 0 ? 'warning' : 'healthy'
+  const stateKey = isEmpty ? 'empty' : locked ? 'locked' : missingCount > 0 ? 'warning' : 'healthy'
   const theme = STATUS_THEME[stateKey]
   const StatusIcon = theme.icon
 
