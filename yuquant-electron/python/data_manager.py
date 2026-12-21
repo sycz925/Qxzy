@@ -1577,9 +1577,24 @@ class DataManager:
 _data_manager_instance = None
 
 
+def _ensure_tdx_servers() -> None:
+    """桌面适配：上游 pytdx_source 在 import 时即装载服务器列表，桌面 TDX_SERVERS
+    初始为空，须从 SQLite 的 tdx_servers 表装载（为空时回退内置列表）。
+    在取用数据源之前幂等确保已装载，避免数据源调用方遗漏 init_servers 时
+    `_get_connection` 遍历空列表立即返回 None，整批同步 0 成功。"""
+    if _pytdx.TDX_SERVERS:
+        return
+    try:
+        import db as _db_module
+        _pytdx.init_servers(getattr(_db_module, 'get_db_path', lambda: None)())
+    except Exception:
+        _pytdx.init_servers()
+
+
 def get_data_manager() -> DataManager:
     """获取 DataManager 单例"""
     global _data_manager_instance
     if _data_manager_instance is None:
+        _ensure_tdx_servers()
         _data_manager_instance = DataManager()
     return _data_manager_instance

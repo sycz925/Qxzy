@@ -471,6 +471,15 @@ class JSONRPCServer:
             logger.info(f"[任务] 启动清理 sync_tasks，清除 {n} 条记录")
         except Exception as e:
             logger.warning(f"[任务] 启动清理 sync_tasks 失败: {e}")
+        # 桌面适配：上游 pytdx_source 在 import 时即从配置装载 TDX 服务器列表；桌面
+        # TDX_SERVERS 初始为空，须由 init_servers 从 SQLite 装载。此前只有 ETF 同步 RPC
+        # 才会调用，冷启动后直接一键更新时个股/ETF 拿不到任何连接（全部 0 成功被跳过）。
+        try:
+            import pytdx_source
+            n = pytdx_source.init_servers(db_path)
+            logger.info(f"[pytdx] 启动加载通达信服务器 {n} 个")
+        except Exception as e:
+            logger.warning(f"[pytdx] 启动加载通达信服务器失败: {e}")
         return result
 
     def db_query(self, params: Dict = None) -> Dict:

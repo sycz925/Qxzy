@@ -140,6 +140,39 @@ def main():
         pytdx_source.TDX_SERVERS.clear()
         pytdx_source.TDX_SERVERS.extend(orig)
 
+        print('--- 第 7 组：冷启动一键更新前数据源服务器已就绪（回归 sync_stocks 0 成功全跳过）---')
+        # 上游 pytdx_source 在 import 时即装载服务器；桌面 TDX_SERVERS 初始为空，
+        # 曾因为只有 ETF 同步 RPC 才调 init_servers，冷启动后直接一键更新时个股/ETF
+        # 拿不到任何连接 → 全部 0 成功（被记为 skipped）。
+        data_path = str(tmpdir / 'test.db')
+        insert('tdx_servers', host='127.0.0.1', port=7709, name='fixture-db', is_primary=1)
+        import data_manager
+        from backend import JSONRPCServer
+
+        orig_servers = list(pytdx_source.TDX_SERVERS)
+        orig_dm = data_manager._data_manager_instance
+        try:
+            # (a) DataManager 入口：TDX_SERVERS 为空时按需从 SQLite 装载
+            pytdx_source.TDX_SERVERS.clear()
+            data_manager._data_manager_instance = None
+            data_manager.get_data_manager()
+            got = list(pytdx_source.TDX_SERVERS)
+            check('get_data_manager 冷启动自动装载 TDX 服务器',
+                  got == [('127.0.0.1', 7709)], f'got={got}')
+            # (b) 后端启动 db:init：装载服务器列表（真机启动路径）
+            pytdx_source.TDX_SERVERS.clear()
+            JSONRPCServer().db_init({'db_path': data_path})
+            got2 = list(pytdx_source.TDX_SERVERS)
+            check('db:init 启动即装载 TDX 服务器（SQLite tdx_servers）',
+                  got2 == [('127.0.0.1', 7709)], f'got={got2}')
+            check('装载后连接入口不再空手而归（_get_connection 可拿到连接配置）',
+                  bool(pytdx_source.TDX_SERVERS) and pytdx_source.TDX_SERVERS[0][1] == 7709,
+                  f'servers={pytdx_source.TDX_SERVERS}')
+        finally:
+            pytdx_source.TDX_SERVERS.clear()
+            pytdx_source.TDX_SERVERS.extend(orig_servers)
+            data_manager._data_manager_instance = orig_dm
+
     finally:
         db_module._db_path = old_path
         shutil.rmtree(tmpdir, ignore_errors=True)
